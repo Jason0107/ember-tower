@@ -579,8 +579,9 @@ if(resident>=0){
  C.fillStyle='#112236';C.textAlign='center';C.font='bold 10px system-ui'
  C.fillText(S.errands[resident]===2?'✓':S.errands[resident]===1?'?':'!',x+26,y+9)
 }
-let [px,py,stride]=position(now),x=px*32,y=py*32;C.strokeStyle='#ffcd66';C.lineWidth=1;C.strokeRect(x+.5,y+.5,31,31);qHero();battleFrame(C,now);coachFrame(C)
-function qHero(){C.fillStyle='#ffc75731';C.fillRect(x+1,y+1,30,30);sprite(C,'@',x,y,32,time,stride)}
+const [px,py,stride]=position(now)
+sprite(C,'@',px*32,py*32,32,time,stride)
+battleFrame(C,now);coachFrame(C)
 }
 const icon=(t,n=32)=>`<canvas style="width:${n}px;height:${n}px" width="${4*n}" height="${4*n}" data-t="${t}"></canvas>`
 const btn=(s,f)=>`<button onclick="${f}">${s}</button>`
