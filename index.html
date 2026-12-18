@@ -19,10 +19,12 @@ dialog>button:last-child{position:sticky;bottom:0;border-color:#a9874d}
 dialog.home{background:linear-gradient(#29233f,#171825);border-color:#987347;text-align:center}dialog.home h2{font-size:29px;letter-spacing:7px}.titleArt{background:radial-gradient(circle at 60% 45%,#c78360,#483553 48%,#24213b);margin-top:12px;overflow:hidden}.titleArt svg{display:block;width:100%}.subtitle{font-size:13px;color:#d2bfd1;margin:10px 0}.home .primary{background:#ecc27e;color:#352033;font-weight:bold;letter-spacing:4px}.home>button:last-child{display:none}.entry{border-top:1px solid #50445e;padding:9px 0}.entry strong{color:#ffd68a}nav{flex-wrap:wrap}dialog.home::backdrop{background:#090919e8;backdrop-filter:blur(6px)}
 .offer{justify-content:flex-start;text-align:left;gap:9px}.offer span:last-child{margin-left:auto;color:#ffdc90;text-align:right}.offer small{font-size:12px}.offer:disabled{opacity:.7}
 .story{line-height:1.85}.story canvas{margin:15px auto;background:radial-gradient(#614458,transparent 72%)}.story p:last-child{color:#ffd992}dialog strong{color:#ffd992}
+#map{-webkit-tap-highlight-color:transparent}#npcBar{display:flex;gap:8px;align-items:center;background:#183232;color:#a3f5ce;font-size:14px;padding:6px 10px;margin-bottom:8px}#npcBar span{flex:1}#npcBar button{padding:5px 8px;background:#234342;border-color:#467568}
+@media(max-width:500px){#npcBar{font-size:12px;gap:4px;padding:4px}#npcBar button{padding:6px}}
 </style>
 <main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="bag()">背包</button><button onclick="help()">玩法说明</button><button onclick="mainMenu()">菜单</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <div id="guide"><button onclick="travel()">楼层传送</button><span>免费返回已到达的楼层入口</span><button id="seal" onclick="sealGuide()"></button><span id="sealHint"></span></div>
-<section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
+<div id="npcBar" hidden></div><section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
 <div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　点击寻路　·　回车使用楼梯　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><input hidden type="file" accept=".json" id="importer"><dialog id="modal"></dialog>
 <script>
 const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),modal=$('modal')
@@ -131,7 +133,7 @@ const mobs={g:['绿泥怪',35,16,3,3],b:['夜蝠',48,21,6,5],s:['骷髅兵',68,2
  n:['冰翼',285,157,98,34],l:['金甲卫',320,171,115,38],o:['影刃',360,185,123,42],W:['铸金王',900,239,125,150],
  e:['火羽',430,245,146,48],F:['噬星者',2000,352,190,250],N:['星鸦',455,4,216,56],L:['月卫',270,7,242,65],E:['日灵',605,12,260,76],K:['钟王',1650,412,232,300],Z:['天枢龙',2100,90,377,500]}
 const loot={z:['星印','seals',1],p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
-const inventory=()=>({orders:[0,0],gear:{atk:null,def:null},forge:{atk:0,def:0},pick:false,rooms:0,stones:0,elixirs:0,purchases:0})
+const inventory=()=>({errands:[0,0,0,0,0],orders:[0,0],gear:{atk:null,def:null},forge:{atk:0,def:0},pick:false,rooms:0,stones:0,elixirs:0,purchases:0})
 const fresh=()=>addAlcoves({...inventory(),seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
 const gear={u:['曙光剑','atk',12],v:['月银盾','def',12],U:['日冕剑','atk',26],V:['龙鳞盾','def',26]}
 const items={i:'破墙镐',j:'生命露',f:'锻造石','%':'裂纹墙'}
@@ -152,7 +154,7 @@ function bag(){
 }
 function forge(k){
  if(!S.gear[k]||S.forge[k]>=6||S.won)return
- if(!S.stones)return show('需要锻造石','<p>第 11～20 层各有一间密室。用破墙镐敲开金色裂纹墙，进去捡取锻造石。</p>'+btn('回到背包','bag()'))
+ if(!S.stones)return show('需要锻造石','<p>第 11～20 层各有一间密室。岩叔的委托也会奖励一枚锻造石。用破墙镐敲开金色裂纹墙，进去捡取锻造石。</p>'+btn('回到背包','bag()'))
  snap();S.stones--;S.forge[k]++;S[k]+=4;effect('upgrade');render('强化成功，装备属性已计入面板。');bag()
 }
 function drink(){
@@ -182,7 +184,7 @@ function collect(t){
 const slot='emberTower-v1';let S=fresh(),historyStack=[],timer
 try{S=JSON.parse(localStorage.getItem(slot))||S}catch{}
 let hasProgress=JSON.stringify(S)!==JSON.stringify(fresh())
-S.orders??=[0,0]
+S.orders??=[0,0];S.errands??=[0,0,0,0,0]
 const previousFloors=S.l.length
 const legacyVictory=previousFloors<levels.length&&S.won
 if(previousFloors<levels.length){
@@ -251,7 +253,7 @@ if('ACP'.includes(t)){
  C.textAlign='center';C.fillStyle='#fff4ab';C.font='bold '+n*.42+'px system-ui';C.fillText('⚙',0,n*.14);C.restore();return
 }
 if('NLEKZ'.includes(t)){C.save();sprite(C,({N:'n',L:'l',E:'e',K:'W',Z:'F'})[t],X,Y,n,time);C.restore();return}
-if(!'nleoWFijf%@gbskmDwhqXzpaycrd$+!='.includes(t))return
+if(!'①②③④⑤nleoWFijf%@gbskmDwhqXzpaycrd$+!='.includes(t))return
 C.save();C.translate(X,Y);C.scale(n/32,n/32);C.lineJoin=C.lineCap='round'
 const ink='#141322',white='#fff7dc',steel=['#f5f8ff','#91a3bd','#475370'],gold=['#fff1a4','#efaf44','#a45029'],red=['#ffb098','#ed4e4b','#962842'],blue=['#affaff','#409aff','#3548b3'],violet=['#dab2ff','#995fd4','#472968']
 function draw(p,f,s=ink,w=1){
@@ -264,6 +266,21 @@ const line=(p,c,w=1)=>draw(p,null,c,w),oval=(x,y,a,b,f,s=null)=>draw('M'+(x-a)+'
 const mirror=fn=>{fn();C.save();C.translate(32,0);C.scale(-1,1);fn();C.restore()}
 oval(16,27,10,2,'#07071960')
 const phase=time?time*2.4+X*.12+Y*.23:0,wave=Math.sin(phase)
+if('①②③④⑤'.includes(t)){
+ const i='①②③④⑤'.indexOf(t),coat=[red,blue,gold,violet,['#9df0c0','#359178','#184451']][i]
+ C.translate(0,wave*.45)
+ draw('M6 28L9 18Q16 14 23 18L26 28Z',coat)
+ draw('M10 18L16 23L22 18L21 28H11Z',i===2?'#6a352a':white)
+ oval(16,13,9,8,'#563441',ink);oval(16,14,7.6,6.8,'#ffd0a1')
+ mirror(()=>{oval(13,14,1,1.5,ink);oval(11,16,1,.7,'#f48e79')})
+ line('M15 17Q16 18 17 17','#873c31',.8)
+ if(i===0)draw('M8 11V8Q2 2 11 3Q15 -2 20 3Q30 2 24 9V11Z',white)
+ if(i===1){draw('M6 15Q5 3 16 3Q27 3 26 15L19 9L12 12L14 9Z',blue);line('M23 8L26 3',white,2)}
+ if(i===2){draw('M8 15L12 18L16 17L21 18L24 15L21 22L16 25L10 22Z','#8a4937');line('M8 9H24','#d75f46',3);line('M24 26L27 16','#915334',2);line('M24 15L30 17',steel[1],4)}
+ if(i===3){draw('M6 11L11 4L20 2L25 11Z',violet);mirror(()=>oval(12.7,14,3,3,'#c8f6ff66',ink));oval(17,7,2,2,gold)}
+ if(i===4){draw('M6 12Q8 0 16 4Q26 1 26 12L18 9L14 12L15 8Z',coat);oval(16,23,2.5,2.5,gold,ink)}
+ C.restore();return
+}
 function pivot(x,y,angle){C.translate(x,y);C.rotate(angle);C.translate(-x,-y)}
 if(t==='g'){C.translate(16,27);C.scale(1-wave*.035,1+wave*.075);C.translate(-16,-27)}
 if(t==='b'||t==='m')C.translate(0,wave*1.15)
@@ -552,6 +569,15 @@ for(let a=0;a<5;a++){let x=t==='>'?a:4-a;q(4+x*5,24-a*4,5,5+a*4,'#777996');q(4+x
 q(14,2,3,10,'#ffda78');for(let a=0;a<3;a++)q(10+2*a,t==='>'?6-a*2:6+a*2,11-4*a,2,'#ffda78')
 }else sprite(C,t,X,Y,32,time)
 }))
+const resident=localPerson()
+if(resident>=0){
+ const p=folks[resident],x=p.x*32,y=p.y*32
+ C.fillStyle='#58caaa35';C.fillRect(x+1,y+1,30,30)
+ if(S.x!==p.x||S.ypos!==p.y)sprite(C,p.face,x,y+2,30,time)
+ C.fillStyle='#a3f5ce';C.fillRect(x+20,y,12,11)
+ C.fillStyle='#112236';C.textAlign='center';C.font='bold 10px system-ui'
+ C.fillText(S.errands[resident]===2?'✓':S.errands[resident]===1?'?':'!',x+26,y+9)
+}
 let [px,py,stride]=position(now),x=px*32,y=py*32;C.strokeStyle='#ffcd66';C.lineWidth=1;C.strokeRect(x+.5,y+.5,31,31);qHero();battleFrame(C,now)
 function qHero(){C.fillStyle='#ffc75731';C.fillRect(x+1,y+1,30,30);sprite(C,'@',x,y,32,time,stride)}
 }
@@ -574,6 +600,12 @@ let [n,h,a,d]=stats(t),v=damage(t)
 return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}<br>金币 +${mobs[t][4]}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.f>=20?lockStatus():S.highest<4?'先捡钥匙，选择损血较少的路线。':S.highest>=10?'密室 '+S.rooms+'/10 · 锻造石 × '+S.stones+' · 生命露 × '+S.elixirs:S.highest>=5?'星印 '+S.seals+'/7 · '+nextEffect():'三十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
 document.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
+const person=localPerson()
+$('npcBar').hidden=person<0||S.won
+if(person>=0&&!S.won){
+ const p=folks[person]
+ $('npcBar').innerHTML='<span>'+p.name+'　'+(person===1&&S.errands[0]===1?'可送早饭':progress(person))+'</span>'+btn(near(person)?'交谈 · E':'走近交谈','meet('+person+')')+btn('委托','errands()')
+}
 paint();if(msg)$('info').textContent=msg
 try{localStorage.setItem(slot,JSON.stringify(S));$('save').textContent='●　已自动保存'}catch{$('save').textContent='仅本次有效'}
 }
@@ -583,6 +615,98 @@ function drawGuideIcons(){
  modal.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
 function legend(t,label){return '<div class="legend">'+icon(t,30)+label+'</div>'}
+// Residents are overlays. Their squares remain walkable, including in older saves.
+const folks=[
+ {f:2,x:2,y:9,name:'面包师 · 朵拉',title:'多带一份早饭',face:'①',
+ intro:'你这围巾，我一眼就认出来了。阿铃每天买两份早饭，一份给你，一份送上六楼。今天她没下楼，炉子倒还热着。',
+ ask:'她把自己的那份给谁了？',reply:'给唱诗人小满。她总说自己在塔顶吃过了。可那孩子连撒谎都不会，站在这儿，肚子叫得比钟还响。',
+ hint:'六层入口往右一步就是小满。告诉她，面包底下那层焦糖得趁热吃。',
+ goal:'把早饭带给 6F 的小满',accept:'我替她送这趟。',reward:'生命 +100',
+ done:'小满托你带的那句话，我记下了。明早我做三份。谁也别再饿着肚子上塔。'},
+ {f:6,x:2,y:9,name:'唱诗人 · 小满',title:'失落的尾音',face:'②',
+ intro:'阿铃教我唱过一首歌。唱到最后一句，圣堂里的回声就把我的声音吞掉了。你能帮我把它找回来吗？',
+ ask:'你见过她上楼吗？',reply:'她走到拐角，又折回来抱了我一下。那时候我才发现，镜子里的她还站在原地。',
+ hint:'去七层，找中央蓝门后的星印。听清最后一句再回来，不用把星印交给我。',
+ goal:'找到 7F 的「歌」之星印，再回 6F',accept:'我去听听那段回声。',reward:'蓝钥匙 +1',
+ ready:()=>!S.l[6].some(row=>row.includes('z')),done:'「星星睡在屋檐下，留盏灯，等我回家。」对了！你们姐弟俩总把最后一个字拖得好长。'},
+ {f:11,x:1,y:8,name:'铸匠 · 岩叔',title:'铜星的背面',face:'③',
+ intro:'你围巾上的小铜星，是阿铃在我这儿打的。她嫌尖角扎脖子，磨了一宿。我把她的两张拓片藏在密室里了。',
+ ask:'她为什么要铸七颗？',reply:'那年你才七岁。她说每过一个冬天，就替你加一颗。后来她去守钟，再没添过。',
+ hint:'先拿十一层入口旁的镐。金色裂纹墙后藏着拓片，开任意两间密室就能拼出背纹。',
+ goal:'累计打开 2 间密室，再回 11F',accept:'我去找拓片。',reward:'锻造石 +1',
+ ready:()=>S.rooms>=2,done:'瞧，这两道纹拼起来是一扇小门。你姐姐怕自己忘了家的样子，连门环上的缺口都刻了。'},
+ {f:21,x:2,y:9,name:'修钟人 · 弥生',title:'隔墙的回信',face:'④',
+ intro:'听，管子里有人轻轻敲了一下。传声管在塔里断了三截，你能帮我把下面三层的齿轮接上吗？',
+ ask:'她能听见我们吗？',reply:'以前我拿扳手敲管子，说今天下雪了。她就从上面敲回来，说塔顶还在下雨。',
+ hint:'解开二十一到二十三层的全部金色机关，再来听回信。连灯看相邻，移石先排好第一行。',
+ goal:'解开 21～23F 的三处机关，再回 21F',accept:'我来接通传声管。',reward:'生命露 +1',
+ ready:()=>S.l.slice(20,23).every(l=>!l.flat().some(t=>'ACP'.includes(t))),done:'管子终于通了。她问的第一句是「阿澈有没有好好吃早饭？」我替你答了，有。'},
+ {f:28,x:2,y:9,name:'守门童 · 阿柚',title:'门外有人',face:'⑤',
+ intro:'你也想叫醒钟里的人？阿铃姐姐教过我敲门。她说，只有家里人才知道中间要空多久。',
+ ask:'你在等谁开门？',reply:'等我爹。他以前也守过钟。每次你姐姐来，都陪我在门口坐一会儿，哪怕只剩一小会儿。',
+ hint:'二十九层左上角有最后一枚星印，里面藏着叫门的暗号。记住敲几下、什么时候停。',
+ goal:'在 28F 敲出阿铃家的叫门暗号',accept:'让我试试。',reward:'生命 +150',
+ done:'门后响起三下轻轻的回应。阿柚把耳朵贴得更紧了。「她还记得。快去吧！」'}
+]
+function localPerson(){return folks.findIndex(p=>p.f===S.f+1&&S.l[S.f][p.y][p.x]==='.')}
+function near(i){const p=folks[i];return i===localPerson()&&Math.abs(S.x-p.x)+Math.abs(S.ypos-p.y)<=1}
+function progress(i){
+ if(S.errands[i]===2)return '已完成'
+ if(!S.errands[i])return '可接取'
+ return folks[i].ready?.()?'可交付':'进行中'
+}
+function objective(i){
+ const extra=i===2?'（'+Math.min(2,S.rooms)+'/2）':i===3?'（'+S.l.slice(20,23).filter(l=>!l.flat().some(t=>'ACP'.includes(t))).length+'/3）':''
+ return folks[i].goal+extra
+}
+function errands(){
+ const rows=folks.map((p,i)=>{
+  if(S.highest+1<p.f)return ''
+  return legend(p.face,p.f+'F '+p.name+' · '+progress(i))+'<p>'+p.title+' · '+(S.errands[i]===2?p.done:!S.errands[i]?'前往入口附近和我交谈。':objective(i))+'</p>'+
+   (S.errands[i]===1?'<small>'+p.hint+'</small>':'')+'<hr>'
+ }).join('')
+ show('旅人委托',(rows||'<p>第二层的面包师正在等你。</p>')+(!S.won&&S.highest?btn('打开楼层传送','travel()'):''))
+}
+function talk(i,topic=''){
+ if(i<0||!near(i)||S.won)return
+ const p=folks[i],step=S.errands[i]
+ const text=topic||(!step?p.intro:step===2?p.done:p.hint)
+ let actions=''
+ if(i===1&&S.errands[0]===1)actions+=btn('递上朵拉的早饭 · 生命 +100','finishTask(0)')
+ if(!step)actions+=btn(p.accept,'acceptTask('+i+')')
+ if(step===1&&p.ready?.())actions+=btn('交付 · '+p.reward,'finishTask('+i+')')
+ if(step===1&&i===4)actions+=btn('敲门','knock()')
+ if(step===1&&i===0)actions+=btn('查看送达地点','travel()')
+ actions+=btn(p.ask,'talk('+i+',folks['+i+'].reply)')+btn('再给我一点线索','talk('+i+',folks['+i+'].hint)')
+ show(p.name,'<div class="story">'+icon(p.face,68)+'<p>「'+text+'」</p></div><hr><strong>'+p.title+' · '+progress(i)+'</strong>'+(step===2?'':'<p>'+objective(i)+'</p><small>报酬 · '+p.reward+'</small>')+actions)
+ modal.dataset.hot='e'
+}
+function acceptTask(i){
+ if(!near(i)||S.errands[i]||S.won)return
+ snap();S.errands[i]=1;render('已接取 · '+folks[i].title+'　按 J 查看委托')
+ talk(i,folks[i].ready?.()?'原来你已经办到了！让我看看。':folks[i].hint)
+}
+function finishTask(i,answer=''){
+ const who=i===0?1:i
+ if(S.won||!near(who)||S.errands[i]!==1||!(i===0||folks[i].ready?.()||i===4&&answer==='1101'))return
+ snap();S.errands[i]=2
+ if(i===0)S.hp+=100
+ if(i===1)S.c++
+ if(i===2)S.stones++
+ if(i===3)S.elixirs++
+ if(i===4){S.hp+=150;ringHome()}
+ else effect('upgrade')
+ render('完成「'+folks[i].title+'」　'+folks[i].reward)
+ show('委托完成',legend(folks[who].face,folks[i].title)+'<p>'+(i===0?'小满掰开热面包，把大的一半递给你。「回去告诉朵拉，明天多做一份。我要看着阿铃吃完。」':folks[i].done)+'</p><strong>'+folks[i].reward+'</strong>'+btn('继续交谈','talk('+who+')'))
+}
+function knock(seq=''){
+ if(!near(4)||S.errands[4]!==1)return
+ if(seq==='1101')return finishTask(4,seq)
+ if(seq.endsWith('1')&&ac&&sound.fx)tone(fxBus,55,ac.currentTime,.16,.15,'triangle')
+ show('门外有人','<p>四拍暗号，每拍选一次「敲」或「停」。</p><h2>'+[...seq.padEnd(4,'_')].map(t=>t==='1'?'敲':t==='0'?'停':'·').join(' ')+'</h2>'+
+ (seq.length===4?'<p>门里没有回应。去 29F 左上角找找线索。</p>':'<div class="pair">'+btn('敲',`knock('${seq}1')`)+btn('停',`knock('${seq}0')`)+'</div>')+btn('重新开始敲门','knock()'))
+}
+
 const echoes=[
  [6,'左上角','雪','阿澈，别摸冰镜。你小时候舔过一次，我用半壶热茶才把你救下来。'],
  [7,'中央蓝门后','歌','圣堂里有人唱咱们的摇篮曲。我等了很久，才想起下一句该由我唱。'],
@@ -630,13 +754,17 @@ function scene(i){
  const [title,t,a,b]=i===6?ending():chapters[i]
  let body='<div class="story">'+icon(t,76)+'<p>'+a+'</p><p>'+b+'</p></div>'
  if(i===0)body+='<small>点击右边的黄钥匙出发，前往右上角楼梯。</small>'
- if(i===6)body+='<p>星印 '+S.seals+'/7　密室 '+S.rooms+'/10　生命 '+S.hp+'</p>'+(S.seals<7?'<small>可从通关前的存档回去收集星印，再次挑战。</small>':btn('再敲一次晨钟','ringHome()'))+btn('主菜单','mainMenu()')
+ if(i===6&&S.errands.some(v=>v===2)){
+ const letters=['朵拉在门口挂起了三只面包篮。','小满终于唱完了那首歌。','岩叔给家门换了只新铜环。','弥生在管子里敲出了一场春雨。','阿柚学会了替别的孩子捎信。']
+ body+='<hr><p>'+letters.filter((_,i)=>S.errands[i]===2).join('')+'</p>'
+}
+if(i===6)body+='<p>星印 '+S.seals+'/7　密室 '+S.rooms+'/10　生命 '+S.hp+'</p>'+(S.seals<7?'<small>可从通关前的存档回去收集星印，再次挑战。</small>':btn('再敲一次晨钟','ringHome()'))+btn('主菜单','mainMenu()')
  else if(i===5)body+=btn('查看星印','sealGuide()')
  show(title,body)
  modal.lastElementChild.textContent=i===0?'进入高塔':i===6?'返回地图':'继续冒险'
 }
 function journal(){
- show('晨钟手记',chapters.slice(0,tier()+1).map(([title],i)=>btn(title,'scene('+i+')')).join('')+
+ show('晨钟手记',btn('旅人委托 · '+S.errands.filter(v=>v===2).length+'/5','errands()')+chapters.slice(0,tier()+1).map(([title],i)=>btn(title,'scene('+i+')')).join('')+
  (S.won?btn(ending()[0],'scene(6)'):'')+btn('星印与回忆 · '+S.seals+'/7','sealGuide()'))
 }
 function sealGuide(){
@@ -695,7 +823,7 @@ function validState(o){
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e8
  return o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(fresh(),k))&&
  Object.keys(fresh()).filter(k=>typeof fresh()[k]==='number').every(k=>num(o[k]))&&
- (o.orders===undefined||Array.isArray(o.orders)&&o.orders.length===2&&o.orders.every(n=>num(n)&&n<=90))&&o.seals<=7&&o.hp>0&&o.f<=o.highest&&o.highest<30&&o.x>0&&o.x<10&&o.ypos>0&&o.ypos<10&&typeof o.won==='boolean'&&typeof o.pick==='boolean'&&
+ (o.errands===undefined||Array.isArray(o.errands)&&o.errands.length===5&&o.errands.every(v=>[0,1,2].includes(v)))&&(o.orders===undefined||Array.isArray(o.orders)&&o.orders.length===2&&o.orders.every(n=>num(n)&&n<=90))&&o.seals<=7&&o.hp>0&&o.f<=o.highest&&o.highest<30&&o.x>0&&o.x<10&&o.ypos>0&&o.ypos<10&&typeof o.won==='boolean'&&typeof o.pick==='boolean'&&
  ['atk','def'].every((k,i)=>num(o.forge?.[k])&&o.forge[k]<=6&&(o.gear?.[k]===null||[i?'v':'u',i?'V':'U'].includes(o.gear?.[k])))&&
  Array.isArray(o.l)&&o.l.length===30&&o.l.every(level=>Array.isArray(level)&&level.length===11&&level.every((row,y)=>Array.isArray(row)&&row.length===11&&row.every((t,x)=>typeof t==='string'&&t.length===1&&((x*y===0||x===10||y===10)?t==='#':('#.<>YBR'+Object.keys({...loot,...items,...gear,...mobs}).join('')+'ACP').includes(t)))))
 }
@@ -708,7 +836,7 @@ function requestLoad(key){
 function applySave(key){
  const next=key==='file'?incoming:readSlot(key)?.state
  if(!validState(next)||!record('-before'))return archive('无法备份或存档无效，当前进度未改变。')
- stop();fight=walk=null;historyStack=[];modal.close();S=addAlcoves(next);S.orders??=[0,0];hasProgress=true;render('已读取 · '+describe(S))
+ stop();fight=walk=null;historyStack=[];modal.close();S=addAlcoves(next);S.orders??=[0,0];S.errands??=[0,0,0,0,0];hasProgress=true;render('已读取 · '+describe(S))
 }
 function exportGame(){
  const a=document.createElement('a')
@@ -723,14 +851,15 @@ $('importer').onchange=async e=>{
 
 function show(title,body){
 modal.classList.remove('home')
-modal.dataset.hot=title.startsWith('玩法说明')?'h':title.startsWith('金币商店')||title==='无法购买'?'b':title==='背包与锻造'||title==='需要锻造石'?'i':title==='星轨传送'?'t':''
+modal.dataset.hot=title==='旅人委托'?'j':title.startsWith('玩法说明')?'h':title.startsWith('金币商店')||title==='无法购买'?'b':title==='背包与锻造'||title==='需要锻造石'?'i':title==='星轨传送'?'t':''
 clearPreview();stop();modal.innerHTML='<h2>'+title+'</h2>'+body+btn('返回','modal.close()');modal.showModal();modal.scrollTop=0;drawGuideIcons()}
 function restart(){show('重新开始？','<p>将开始新旅程，当前进度保留在「上次切换前」。手动档不会被清除。</p>'+btn('确认重玩','resetGame()'))}
 function resetGame(){if(hasProgress&&!record('-before'))return archive('无法备份，请先导出当前进度。');hasProgress=false;fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start);scene(0)}
 function travel(){
  if(S.won)return scene(6)
  const options=names.slice(0,S.highest+1).map((name,f)=>{
-  const mark=(S.l[f].some(row=>row.includes('%'))?icon('%',20)+'密室':'')+(S.l[f].some(row=>row.includes('z'))?icon('z',22)+'星印':'')
+  const person=folks.findIndex(p=>p.f===f+1)
+  const mark=(person>=0?' · '+folks[person].name.split(' · ')[1]+' ':'')+(S.l[f].some(row=>row.includes('%'))?icon('%',20)+'密室':'')+(S.l[f].some(row=>row.includes('z'))?icon('z',22)+'星印':'')
   return f===S.f?'<div class="legend">当前 · '+(f+1)+'F '+name+mark+'</div>':btn((f+1)+'F '+name+mark,'jump('+f+')')
  })
  show('星轨传送','<p>点选楼层，免费回到它的入口。'+(S.highest===0?'到达第二层后即可往返。':'')+'</p>'+legend('z','标有星印的楼层还有星印可拿。')+(S.highest>=10?legend('%','裂纹墙表示还有未开启的密室。'):'')+options.join(''))
@@ -775,6 +904,7 @@ function buy(i){
 function help(full=false){
  if(!full&&S.highest<20){
  let text='<p>点击右侧黄钥匙，再去右上角。点击目标会自动走过空地，点楼梯换层。也能用方向键移动、回车换层。</p><p>对照怪物手册选损血少的路线。红宝石加攻击，蓝宝石加防御，药水补血。按 B 打开商店。攻击和防御各自每买 3 次，下一次价格翻倍，生命本级固定价。每击败一位阶段首领，商店升级并重置攻防计数。</p>'
+ text+='<p>从第 2 层起，点绿色标记的人物交谈，或走近按 E。按 J 查看委托。支线可跳过，不影响星印结局。</p>'
  if(S.highest>=1)text+='<p>T 传送到已探索楼层。Z 撤销。进度自动保存到本浏览器。</p>'
  if(S.highest>=3)text+='<p>焰术士的法伤无视防御。怪物的属性按楼层固定，先跳过高损血战斗，变强后传送回来。</p>'
  if(S.highest>=4)text+='<p>击败五层烬王后点脚下上楼。霜狼先攻，幽魂穿透防御，雷龙双击。标注「第3轮起」的怪物从第三轮攻击开始增伤，提升攻击可缩短战斗。</p>'+legend('z','七枚星印能削弱后续首领。菜单里的「晨钟手记」可回看故事与线索。')
@@ -784,6 +914,7 @@ function help(full=false){
 
  show('玩法说明 · 三十层远征',
  '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败第 10 层夜皇和第 15 层铸金王后，同样点脚下上楼。第 20 层击败噬星者后进入机关篇。第 30 层击败天枢龙通关。</p>'+
+ '<h3>旅人委托</h3><p>2、6、11、21、28 层的入口附近有旅人。点击绿色标记或靠近按 E 对话。！表示可接取，？表示进行中，✓ 表示已完成。按 J 或打开晨钟手记查看委托。任务可以回头补做，交付不消耗星印，不改变结局条件。</p>'+
  '<h3>机关篇 · 21～30 层</h3><p>月卫使用物理攻击。星鸦、日灵和天枢龙每次反击基础法伤分别为 4、12、90 点，星印可降低天枢龙的法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
  '<p>连灯要熄灭全部灯，移石要按顺序排列，星盘要让箭头朝上。可重置或点提示查看下一步。退出未完成的谜题会重置该盘，已解机关会保存。</p><p>B 商店、H 说明、T 传送、I 背包，再按同一键关闭。</p>'+
  '<h3>楼梯与传送</h3><p>点目标自动寻路，也可用方向键或 WASD。点楼梯换层，点楼梯另一侧可直接穿过。键盘走到楼梯上按回车换层。</p><p>点地图上方的「楼层传送」或按 T，免费回到已到达楼层的入口。</p>'+
@@ -867,7 +998,9 @@ map.onpointermove=e=>{
  const r=map.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*11/r.width),y=Math.floor((e.clientY-r.top)*11/r.height)
  const t=S.l[S.f][y]?.[x],key={Y:'y',B:'c',R:'r'}[t]
  let hint=''
- if('ACP'.includes(t))hint='金色机关 · 点击解谜'
+ const npc=localPerson()
+ if(npc>=0&&folks[npc].x===x&&folks[npc].y===y)hint=folks[npc].name+' · 点击交谈'
+ else if('ACP'.includes(t))hint='金色机关 · 点击解谜'
  else if(mobs[t]){
    const [name,,,,coins]=mobs[t],loss=damage(t)
    hint=name+'　'+(traits[t]||'')+'　'+(loss===Infinity?'攻击不足':loss>=S.hp?'生命不足，预计损血 '+loss:'损血 '+loss+'　战后生命 '+(S.hp-loss)+'　金币 +'+coins)
@@ -883,13 +1016,25 @@ map.onpointermove=e=>{
 map.onclick=e=>{
 clearPreview()
 stop();let r=map.getBoundingClientRect(),X=Math.floor((e.clientX-r.left)*11/r.width),Y=Math.floor((e.clientY-r.top)*11/r.height)
+const i=localPerson()
+ if(i>=0&&folks[i].x===X&&folks[i].y===Y)return meet(i)
+ goTo(X,Y)
+}
+function meet(i){
+ if(i<0||i!==localPerson()||S.won)return
+ clearPreview();stop()
+ if(near(i))return talk(i)
+ goTo(folks[i].x,folks[i].y,i)
+}
+function goTo(X,Y,npc=-1){
 let queue=[[S.x,S.ypos,[]]],seen=new Set()
 for(let [x,y,path] of queue){
-if(x===X&&y===Y){
+if(Math.abs(x-X)+Math.abs(y-Y)<=(npc>=0?1:0)){
  if(!path.length)return useStairs()
  timer=setInterval(()=>{
   const [nx,ny]=path.shift()
-  if(!move(nx,ny,path.length===0)||!path.length)stop()
+  if(!move(nx,ny,!path.length&&npc<0)){stop();return}
+  if(!path.length){stop();if(npc>=0)talk(npc)}
  },motion?110:65)
  return
 }
@@ -900,12 +1045,14 @@ $('info').textContent='路被挡住了，请先点击沿途的物品、门或怪
 document.onkeydown=e=>{
 if(e.metaKey||e.ctrlKey||e.altKey)return
 const key=e.key.toLowerCase()
-if(e.repeat&&'mithb'.includes(key))return
+if(e.repeat&&'mithbej'.includes(key))return
 if(modal.open){
  if(key==="m"){modal.close();return}
  if(key===modal.dataset.hot){e.preventDefault();modal.close()}
  return
 }
+if(key==='j'){errands();return}
+if(key==='e'){meet(localPerson());return}
 if(key==='m'){mainMenu();return}
 if(key==='i'&&S.highest<10||key==='t'&&S.highest<1)return
 let k=e.key.toLowerCase(),i=['arrowright','arrowleft','arrowdown','arrowup','d','a','s','w'].indexOf(k)
