@@ -21,10 +21,11 @@ dialog.home{background:linear-gradient(#29233f,#171825);border-color:#987347;tex
 .story{line-height:1.85}.story canvas{margin:15px auto;background:radial-gradient(#614458,transparent 72%)}.story p:last-child{color:#ffd992}dialog strong{color:#ffd992}
 #map{-webkit-tap-highlight-color:transparent}#npcBar{display:flex;gap:8px;align-items:center;background:#183232;color:#a3f5ce;font-size:14px;padding:6px 10px;margin-bottom:8px}#npcBar span{flex:1}#npcBar button{padding:5px 8px;background:#234342;border-color:#467568}
 @media(max-width:500px){#npcBar{font-size:12px;gap:4px;padding:4px}#npcBar button{padding:6px}}
+#coach{display:flex;align-items:center;gap:7px;border:1px solid #976136;background:#342739;padding:8px 11px;margin-bottom:8px;color:#ffe1a4}#coach span{flex:1}#coach button{padding:6px;font-size:13px}#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:9px 18px;border:1px solid #c69155;background:#30223e;color:#ffe199;z-index:3;pointer-events:none;width:max-content;max-width:90vw}.beacon{outline:2px solid #ffc85d;color:#ffda91}#card{display:block;width:100%;border-radius:5px}summary{cursor:pointer;color:#ffda91;padding:10px 0}.badge{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #413450}.badge div{flex:1}.badge:not(.got){filter:grayscale(1);opacity:.75}.got strong,.got>small{color:#ffda91}.badge small{font-size:12px}.home .pair button{position:static}
 </style>
 <main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="bag()">背包</button><button onclick="help()">玩法说明</button><button onclick="mainMenu()">菜单</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <div id="guide"><button onclick="travel()">楼层传送</button><span>免费返回已到达的楼层入口</span><button id="seal" onclick="sealGuide()"></button><span id="sealHint"></span></div>
-<div id="npcBar" hidden></div><section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
+<div id="toast" hidden role="status"></div><div id="coach" hidden></div><div id="npcBar" hidden></div><section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
 <div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　点击寻路　·　回车使用楼梯　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><input hidden type="file" accept=".json" id="importer"><dialog id="modal"></dialog>
 <script>
 const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),modal=$('modal')
@@ -578,7 +579,7 @@ if(resident>=0){
  C.fillStyle='#112236';C.textAlign='center';C.font='bold 10px system-ui'
  C.fillText(S.errands[resident]===2?'✓':S.errands[resident]===1?'?':'!',x+26,y+9)
 }
-let [px,py,stride]=position(now),x=px*32,y=py*32;C.strokeStyle='#ffcd66';C.lineWidth=1;C.strokeRect(x+.5,y+.5,31,31);qHero();battleFrame(C,now)
+let [px,py,stride]=position(now),x=px*32,y=py*32;C.strokeStyle='#ffcd66';C.lineWidth=1;C.strokeRect(x+.5,y+.5,31,31);qHero();battleFrame(C,now);coachFrame(C)
 function qHero(){C.fillStyle='#ffc75731';C.fillRect(x+1,y+1,30,30);sprite(C,'@',x,y,32,time,stride)}
 }
 const icon=(t,n=32)=>`<canvas style="width:${n}px;height:${n}px" width="${4*n}" height="${4*n}" data-t="${t}"></canvas>`
@@ -606,7 +607,8 @@ if(person>=0&&!S.won){
  const p=folks[person]
  $('npcBar').innerHTML='<span>'+p.name+'　'+(person===1&&S.errands[0]===1?'可送早饭':progress(person))+'</span>'+btn(near(person)?'交谈 · E':'走近交谈','meet('+person+')')+btn('委托','errands()')
 }
-paint();if(msg)$('info').textContent=msg
+if(S.won)record('-victory',S)
+coach();if(!walking)syncBadges();paint();if(msg)$('info').textContent=msg
 try{localStorage.setItem(slot,JSON.stringify(S));$('save').textContent='●　已自动保存'}catch{$('save').textContent='仅本次有效'}
 }
 function snap(){hasProgress=true;historyStack.push(JSON.stringify(S));if(historyStack.length>300)historyStack.shift()}
@@ -736,8 +738,8 @@ function nextEffect(){
  const key=Object.keys(sealRules).find(t=>S.l[sealRules[t][0]-1][1][9]===t)
  return key?'每枚使'+sealRules[key][1]:'晨钟已响'
 }
-function ending(){
- const full=S.seals===7
+function ending(run=S){
+ const full=run.seals===7
  return full?['终章 · 有人应门','@','你把七枚星印嵌进钟舌。两下，停一拍，再一下。钟里响起一个熟悉的声音。「阿澈？又没带钥匙？」','朝阳照亮石阶。阿铃站在你身旁，低头替你把围巾系紧。「走吧，回家吃早饭。」']:
  ['终章 · 守钟人','Z','你拉下钟绳。屋顶一片片亮起来，街角的面包铺升起了炊烟。钟里有人轻声问你叫什么。','「我是阿澈。明天我还来。」此后每天清晨，镇上的人都能看见一个系红围巾的骑士，提着两份早饭上塔。']
 }
@@ -758,7 +760,7 @@ function scene(i){
  const letters=['朵拉在门口挂起了三只面包篮。','小满终于唱完了那首歌。','岩叔给家门换了只新铜环。','弥生在管子里敲出了一场春雨。','阿柚学会了替别的孩子捎信。']
  body+='<hr><p>'+letters.filter((_,i)=>S.errands[i]===2).join('')+'</p>'
 }
-if(i===6)body+='<p>星印 '+S.seals+'/7　密室 '+S.rooms+'/10　生命 '+S.hp+'</p>'+(S.seals<7?'<small>可从通关前的存档回去收集星印，再次挑战。</small>':btn('再敲一次晨钟','ringHome()'))+btn('主菜单','mainMenu()')
+if(i===6)body+=btn('战绩图 · '+rating().rank+' 级 '+rating().points+' 分','report()')+'<p>星印 '+S.seals+'/7　密室 '+S.rooms+'/10　生命 '+S.hp+'</p>'+(S.seals<7?'<small>可从通关前的存档回去收集星印，再次挑战。</small>':btn('再敲一次晨钟','ringHome()'))+btn('主菜单','mainMenu()')
  else if(i===5)body+=btn('查看星印','sealGuide()')
  show(title,body)
  modal.lastElementChild.textContent=i===0?'进入高塔':i===6?'返回地图':'继续冒险'
@@ -786,6 +788,152 @@ function record(key,state=S){
 function describe(state){
  return (state.won?'已通关 · ':'')+(state.f+1)+'F '+names[state.f]+' · 生命 '+state.hp
 }
+// Derive every achievement from saved facts, including older runs.
+const badges=[
+ ['y','初入高塔','拾取第一把黄钥匙',()=>S.y>0||S.l.some((l,f)=>l.some((r,y)=>r.some((t,x)=>levels[f][y][x]==='y'&&t==='.')))],
+ ['$','磨刀时刻','在金币商店购买一次',()=>S.purchases>0],
+ ['①','举手之劳','完成一项旅人委托',()=>S.errands.includes(2)],
+ ['D','空王座','击败五层烬王',()=>tier()>=1],
+ ['X','夜尽时分','击败十层夜皇',()=>tier()>=2],
+ ['i','墙后有光','打开第一间密室',()=>S.rooms>0],
+ ['f','炉火纯青','将任一装备强化至 +6',()=>Math.max(S.forge.atk,S.forge.def)>=6],
+ ['%','寻宝专家','找到全部十间密室',()=>S.rooms===10],
+ ['A','解铃人','解开十六处机关',()=>locksDone()===16],
+ ['⑤','一路有你','完成五项旅人委托',()=>S.errands.every(n=>n===2)],
+ ['z','七星归位','收集七段记忆',()=>S.seals===7],
+ ['Z','长夜破晓','击败天枢龙',()=>S.won],
+ ['@','有人应门','带着七枚星印通关',()=>S.won&&S.seals===7],
+ ['K','塔中传奇','获得满分 1000 分',()=>S.won&&rating().points===1000]
+]
+function locksDone(run=S){return 16-run.l.slice(20).flat(2).filter(t=>'ACP'.includes(t)).length}
+function rating(run=S){
+ const tasks=run.errands.filter(v=>v===2).length,forge=Math.min(10,run.forge.atk+run.forge.def)
+ const points=(run.won?500:0)+20*run.seals+15*run.rooms+30*tasks+6*forge
+ return {tasks,forge,points,rank:points===1000?'S+':points>=900?'S':points>=800?'A':points>=650?'B':'C'}
+}
+const earned=new Set(readSlot('-badges')?.state?.filter?.(i=>Number.isInteger(i)&&badges[i])||[])
+let toastTimer
+function syncBadges(silent=false){
+ const gained=[]
+ badges.forEach(([icon,name,desc,check],i)=>{if(!earned.has(i)&&check()){earned.add(i);gained.push(name)}})
+ if(!gained.length)return
+ record('-badges',[...earned])
+ if(silent||modal.open||S.won)return
+ const t=$('toast')
+ t.textContent='✦ 成就解锁 · '+gained.join('、');t.hidden=false
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2400)
+}
+const scoreHelp='通关 500 分，星印每枚 20 分，密室每间 15 分，委托每项 30 分，装备每强化一级 6 分（最多计 10 级）。满分 1000 为 S+，900 为 S，800 为 A，650 为 B，其余为 C。'
+function awards(){
+ const rows=badges.map(([t,name,desc,test],i)=>'<div class="badge '+(earned.has(i)?'got':'')+'">'+icon(t,40)+'<div><strong>'+name+'</strong><br><small>'+desc+'</small></div><small>'+(test()?'本局 ✓':earned.has(i)?'已解锁':'未达成')+'</small></div>').join('')
+ show('成就 · '+earned.size+' / '+badges.length,'<p>同一浏览器内跨周目保留。读档后，已有记录会自动补登。</p>'+(S.won?btn('查看通关战绩','report()'):'')+'<details><summary>通关评分规则</summary><p>'+scoreHelp+'</p></details>'+rows)
+}
+function drawCard(run=S){
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350
+ const c=canvas.getContext('2d'),{tasks,forge,points,rank}=rating(run),gold='#ffda91',cream='#fff2d5'
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
+ const text=(s,x,y,size,color=cream,bold=true,align='center')=>{
+  c.textAlign=align;c.fillStyle=color;c.font=(bold?'bold ':'')+size+'px system-ui';c.fillText(s,x,y)
+ }
+ const sky=c.createLinearGradient(0,0,0,640)
+ ;['#10122c','#393262','#a05769','#fba763'].forEach((col,i)=>sky.addColorStop(i/3,col))
+ box(0,0,1080,1350,'#15152b');box(0,0,1080,640,sky)
+ for(let i=0;i<108;i++){let n=i%4+1;box((i*307)%1080,(i*i*19)%452,n,n,'#ffdfaaab')}
+ c.fillStyle='#ffdd9f';c.beginPath();c.arc(776,340,143,0,Math.PI*2);c.fill()
+ for(let i=0;i<3;i++){
+  c.beginPath();c.moveTo(0,650)
+  for(let x=0;x<=1140;x+=60)c.lineTo(x,437+64*i+Math.sin(x*.011+i*3)*65+Math.sin(x*.037+i)*19)
+  c.lineTo(1140,650);c.fillStyle=['#77445f','#422f54','#201e3c'][i];c.fill()
+ }
+ const stone='#15152b'
+ for(const [x,y,w] of [[779,235,112],[891,333,72],[675,376,81],[733,421,60]]){
+  box(x-w/2,y,w,650-y,stone);box(x-w/2-7,y, w+14,14,stone)
+  c.fillStyle=stone;c.beginPath();c.moveTo(x-w*.63,y);c.lineTo(x,y-w*.82);c.lineTo(x+w*.63,y);c.fill()
+  for(let i=y+31;i<556;i+=61)for(let dx of [-.17,.17])box(x+w*dx-5,i,10,23,gold)
+ }
+ box(777,99,5,62,stone);c.fillStyle='#ed6953';c.fill(new Path2D('M782 100L860 119L782 136Z'))
+ sprite(c,'@',516,477,176)
+ box(0,637,1080,713,stone)
+ text('魔 塔  ·  余 烬 王 座',82,111,43,gold,true,'left')
+ text('三十层远征   /   通关战报',84,178,32,cream,false,'left')
+ text(rank,77,419,224,cream,true,'left')
+ text(points+' / 1000 分',90,506,49,gold,true,'left')
+ text('终章  ·  '+ending(run)[0].split(' · ')[1],540,728,59,gold)
+ text('生命 '+run.hp+'     攻击 '+run.atk+'     防御 '+run.def,540,802,35,cream,false)
+ box(85,849,910,2,'#725579')
+ const details=[['z','星印',run.seals+'/7'],['i','密室',run.rooms+'/10'],['⑤','委托',tasks+'/5'],['A','机关',locksDone(run)+'/16']]
+ details.forEach(([t,label,val],i)=>{
+  const x=186+i*236;sprite(c,t,x-48,888,96)
+  text(label,x,1033,33,'#cfbfdc',false);text(val,x,1100,48)
+ })
+ box(85,1152,910,2,'#725579')
+ text('你能敲响第 30 层的晨钟吗？',540,1224,36,gold)
+ text('jason0107.github.io/ember-tower/',540,1285,32,cream,false)
+ c.strokeStyle='#eec282';c.lineWidth=3;c.strokeRect(28,28,1024,1294)
+ return canvas
+}
+
+function report(run=S){
+ if(!run?.won||!validState(run))return
+ const {points,rank,tasks,forge}=rating(run)
+ show('通关战绩 · '+rank,'<p>战绩 '+points+' 分 / 1000</p><img id="card" alt="魔塔通关战绩图">'+
+ '<div class="pair"><button id="download">保存图片</button><button hidden id="sendCard">分享图片</button></div><small id="cardHint">也可以长按图片保存。</small>'+
+ '<details><summary>查看得分明细</summary><p>通关 500 · 星印 '+20*run.seals+' · 密室 '+15*run.rooms+' · 委托 '+30*tasks+' · 锻造 '+6*forge+'</p><p>'+scoreHelp+'</p></details>'+btn('查看成就','awards()'))
+ const canvas=drawCard(run),img=$('card')
+ img.src=canvas.toDataURL('image/png')
+ $('download').onclick=()=>{const a=document.createElement('a');a.download='余烬王座-'+rank+'-'+points+'.png';a.href=img.src;a.click()}
+ canvas.toBlob(blob=>{
+  if(!blob||!img.isConnected)return
+  const file=new File([blob],'余烬王座.png',{type:'image/png'})
+  if(!navigator.canShare?.({files:[file]}))return
+  $('sendCard').hidden=false
+  $('sendCard').onclick=async()=>{
+   try{await navigator.share({files:[file],title:'魔塔 · 余烬王座'})}
+   catch(e){if(e.name!=='AbortError'&&img.isConnected)$('cardHint').textContent='分享不可用，请先保存图片。'}
+  }
+ })
+}
+let coachOn=S.highest===0&&!S.purchases&&!readSlot('-guideDone')
+function dismissCoach(){
+ coachOn=false;record('-guideDone',true);coach();paint()
+}
+function coach(){
+ const bar=$('coach'),shopBtn=document.querySelector('#hero>button')
+ bar.hidden=!coachOn||S.won
+ shopBtn?.classList.remove('beacon')
+ if(bar.hidden)return
+ let note='',action=''
+ if(S.purchases){
+  if(S.highest>0){dismissCoach();return}
+  note='升级成功！点右上角楼梯上楼。之后随时按 B 打开商店，按 Z 撤销。'
+  action=btn('知道了','dismissCoach()')
+ }else if(S.gold>=price(0)){
+  note='金币够了！点金币商店或按 B，选攻击或防御。'
+  shopBtn?.classList.add('beacon')
+  action=btn('去商店','shop()')
+ }else if(S.f===0&&S.l[0][9][4]==='y'){
+  note='你是左下角的骑士。点击金框里的黄钥匙，或按 → 走过去。'
+ }else if(S.f===0&&S.l[0][8][7]==='g'){
+  note='黄钥匙能开黄门。点击金框里的绿泥怪，赢金币。先看怪物手册预计损血。'
+ }else{
+  note='点怪物自动战斗。再赚 '+(price(0)-S.gold)+' 金币就能升级。点右上角楼梯上楼。'
+ }
+ bar.innerHTML='<span>'+note+'</span>'+action+btn('跳过','dismissCoach()')
+ if(S.purchases){bar.lastElementChild.remove();record('-guideDone',true)}
+}
+function beginner(){
+ show('新手引导','<p>从左下角出发，用方向键移动或点击目标。先捡黄钥匙，击败挡路的怪物，再点击右上角楼梯。每五层有一位首领。</p>'+
+ legend('y','一把钥匙开一扇同色门。')+legend('g','看手册选掉血少的怪物，战斗自动结算。')+legend('$','攒够金币，点击金币商店或按 B。攻击缩短战斗，防御减少物理伤害。')+
+ '<p>Z 撤销，M 打开主菜单存档。</p>'+(!S.purchases&&!S.won?btn('开启地图提示','resumeCoach()'):''))
+}
+function resumeCoach(){modal.close();try{localStorage.removeItem(slot+'-guideDone')}catch{}coachOn=true;coach();paint()}
+function coachFrame(C){
+ if(!coachOn||S.f!==0||S.purchases||S.gold>=price(0))return
+ const [x,y]=S.l[0][9][4]==='y'?[4,9]:S.l[0][8][7]==='g'?[7,8]:S.l[0][6][5]==='b'?[5,6]:[3,5]
+ if(!'ygb'.includes(S.l[0][y][x]))return
+ C.save();C.strokeStyle='#ffe096';C.lineWidth=2;C.strokeRect(x*32+1,y*32+1,30,30);C.restore()
+}
+
 function mainMenu(){
  show('余烬王座',`<div class="titleArt" aria-hidden="true">
  <svg viewBox="0 0 320 130"><circle cx="190" cy="53" r="41" fill="#ffdb97"/>
@@ -799,7 +947,7 @@ function mainMenu(){
  <div class="subtitle">魔 塔　·　三 十 层 远 征</div>
  <button class="primary" onclick="hasProgress?(S.won?scene(6):modal.close()):scene(0)">${hasProgress?(S.won?'重温结局':'继续冒险'):'开始冒险'}</button>
  <div class="subtitle">${describe(S)}</div>`+
- btn('存档与读档','archive()')+btn('晨钟手记','journal()')+(hasProgress?btn('新的冒险','restart()'):'')+btn('玩法说明','help()'))
+ (S.won?btn('查看战绩图','report()'):readSlot('-victory')?btn('上次通关战绩',"report(readSlot('-victory').state)"):'')+btn('存档与读档','archive()')+'<div class="pair">'+btn('成就 '+earned.size+'/'+badges.length,'awards()')+btn('晨钟手记','journal()')+'</div>'+(hasProgress?btn('新的冒险','restart()'):'')+'<div class="pair">'+btn('新手引导','beginner()')+btn('玩法说明','help()')+'</div>')
  modal.classList.add('home');modal.scrollTop=0
 }
 function archive(note=''){
@@ -836,7 +984,7 @@ function requestLoad(key){
 function applySave(key){
  const next=key==='file'?incoming:readSlot(key)?.state
  if(!validState(next)||!record('-before'))return archive('无法备份或存档无效，当前进度未改变。')
- stop();fight=walk=null;historyStack=[];modal.close();S=addAlcoves(next);S.orders??=[0,0];S.errands??=[0,0,0,0,0];hasProgress=true;render('已读取 · '+describe(S))
+ stop();fight=walk=null;historyStack=[];modal.close();S=addAlcoves(next);S.orders??=[0,0];S.errands??=[0,0,0,0,0];hasProgress=true;coachOn=false;render('已读取 · '+describe(S))
 }
 function exportGame(){
  const a=document.createElement('a')
@@ -854,7 +1002,7 @@ modal.classList.remove('home')
 modal.dataset.hot=title==='旅人委托'?'j':title.startsWith('玩法说明')?'h':title.startsWith('金币商店')||title==='无法购买'?'b':title==='背包与锻造'||title==='需要锻造石'?'i':title==='星轨传送'?'t':''
 clearPreview();stop();modal.innerHTML='<h2>'+title+'</h2>'+body+btn('返回','modal.close()');modal.showModal();modal.scrollTop=0;drawGuideIcons()}
 function restart(){show('重新开始？','<p>将开始新旅程，当前进度保留在「上次切换前」。手动档不会被清除。</p>'+btn('确认重玩','resetGame()'))}
-function resetGame(){if(hasProgress&&!record('-before'))return archive('无法备份，请先导出当前进度。');hasProgress=false;fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start);scene(0)}
+function resetGame(){if(hasProgress&&!record('-before'))return archive('无法备份，请先导出当前进度。');hasProgress=false;fight=null;walk=null;modal.close();S=fresh();coachOn=!readSlot('-guideDone');historyStack=[];render(start);scene(0)}
 function travel(){
  if(S.won)return scene(6)
  const options=names.slice(0,S.highest+1).map((name,f)=>{
@@ -902,6 +1050,8 @@ function buy(i){
  render('升级成功！');shop()
 }
 function help(full=false){
+ const guideText='<p>按 M 查看成就或重开新手引导。通关后在结局或主菜单查看评分、保存战绩图。</p>'+btn('新手引导','beginner()')+btn('成就与评分规则','awards()')
+
  if(!full&&S.highest<20){
  let text='<p>点击右侧黄钥匙，再去右上角。点击目标会自动走过空地，点楼梯换层。也能用方向键移动、回车换层。</p><p>对照怪物手册选损血少的路线。红宝石加攻击，蓝宝石加防御，药水补血。按 B 打开商店。攻击和防御各自每买 3 次，下一次价格翻倍，生命本级固定价。每击败一位阶段首领，商店升级并重置攻防计数。</p>'
  text+='<p>从第 2 层起，点绿色标记的人物交谈，或走近按 E。按 J 查看委托。支线可跳过，不影响星印结局。</p>'
@@ -909,10 +1059,10 @@ function help(full=false){
  if(S.highest>=3)text+='<p>焰术士的法伤无视防御。怪物的属性按楼层固定，先跳过高损血战斗，变强后传送回来。</p>'
  if(S.highest>=4)text+='<p>击败五层烬王后点脚下上楼。霜狼先攻，幽魂穿透防御，雷龙双击。标注「第3轮起」的怪物从第三轮攻击开始增伤，提升攻击可缩短战斗。</p>'+legend('z','七枚星印能削弱后续首领。菜单里的「晨钟手记」可回看故事与线索。')
  if(S.highest>=10)text+=legend('i','用破墙镐打开金色裂纹墙。按 I 打开背包，用锻造石强化装备。')+legend('j','生命露存进背包，每瓶回复 200 点。')
- return show('玩法说明',text+'<p>M 打开菜单，可手动保存、读档或导出。H 开关说明，B 开关商店。再次按相同快捷键即可关闭窗口。</p>'+btn('完整图鉴与后续玩法','help(true)'))
+ return show('玩法说明',text+guideText+'<p>M 打开菜单，可手动保存、读档或导出。H 开关说明，B 开关商店。再次按相同快捷键即可关闭窗口。</p>'+btn('完整图鉴与后续玩法','help(true)'))
  }
 
- show('玩法说明 · 三十层远征',
+ show('玩法说明 · 三十层远征',guideText+
  '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败第 10 层夜皇和第 15 层铸金王后，同样点脚下上楼。第 20 层击败噬星者后进入机关篇。第 30 层击败天枢龙通关。</p>'+
  '<h3>旅人委托</h3><p>2、6、11、21、28 层的入口附近有旅人。点击绿色标记或靠近按 E 对话。！表示可接取，？表示进行中，✓ 表示已完成。按 J 或打开晨钟手记查看委托。任务可以回头补做，交付不消耗星印，不改变结局条件。</p>'+
  '<h3>机关篇 · 21～30 层</h3><p>月卫使用物理攻击。星鸦、日灵和天枢龙每次反击基础法伤分别为 4、12、90 点，星印可降低天枢龙的法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
@@ -1063,6 +1213,7 @@ if(i>=0){if(e.target.closest('button'))e.target.blur();e.preventDefault();stop()
 if(k==='i')bag();if(k==='t')travel();if(k==='z')undo();if(k==='b')shop();if(k==='h')help()}
 const start='先点骑士右边的黄钥匙，再前往右上角的楼梯。'
 if(!readSlot('-menuVersion')){if(!hasProgress||record('-original'))record('-menuVersion',1)}
+syncBadges(true)
 render(legacyVictory?'旧存档已接续，点脚下或按回车进入第 '+(previousFloors+1)+' 层。':S.won?'已击败天枢龙，三十层远征完成！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
 
 mainMenu()
