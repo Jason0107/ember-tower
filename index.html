@@ -9,7 +9,7 @@ header{flex-wrap:wrap;gap:7px}nav{display:flex;gap:5px}nav button{padding:5px 8p
 </style>
 <main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
-<div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　悬停预览　·　点击格子自动寻路　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><dialog id="modal"></dialog>
+<div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　点击寻路　·　回车使用楼梯　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><dialog id="modal"></dialog>
 <script>
 const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),modal=$('modal')
 const levels=[
@@ -294,8 +294,16 @@ function restart(){show('重新开始？','<p>当前进度会被清除。</p>'+b
 function resetGame(){fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start)}
 function shop(){show('金币商店','<p>持有 '+S.gold+' 枚金币，每次升级花费 15 枚。</p>'+['攻击 +3','防御 +3','生命 +200'].map((n,i)=>btn(n,'buy('+i+')')).join(''))}
 function buy(i){if(S.gold<15||S.won)return show('无法购买','<p>需要 15 枚金币，且尚未通关。</p>');snap();effect("upgrade");S.gold-=15;S[['atk','def','hp'][i]]+=[3,3,200][i];render('升级成功！');shop()}
-function help(){show('玩法说明','<p>点击目标或用方向键、WASD 移动。自动寻路只经过空地。撞上怪物就会自动战斗，致命战斗会被阻止。</p><p>骑士先攻，每击伤害为攻击减对方防御，最低为零。杀敌赚金币，随时按 B 升级。</p><p>红宝石加攻击，蓝宝石加防御，药水恢复生命。钥匙开同色门，楼梯可往返。红门的钥匙在第四、五层都有。</p><p>Z 撤销本次打开以来最近 300 步。进度保存在当前浏览器。</p>')}
-function move(x,y){
+function help(){show('玩法说明','<p>点击目标或用方向键、WASD 移动。寻路可穿过楼梯。点击楼梯会直接换层。用键盘走上楼梯后，按回车或点脚下换层，也可继续走。撞上怪物就会自动战斗，致命战斗会被阻止。</p><p>骑士先攻，每击伤害为攻击减对方防御，最低为零。杀敌赚金币，随时按 B 升级。</p><p>红宝石加攻击，蓝宝石加防御，药水恢复生命。钥匙开同色门，楼梯可往返。红门的钥匙在第四、五层都有。</p><p>Z 撤销本次打开以来最近 300 步。进度保存在当前浏览器。</p>')}
+function stairDelta(t){
+ return t==='>' && S.f+1<S.l.length ? 1 : t==='<' && S.f>0 ? -1 : 0
+}
+function useStairs(){
+ if(!stairDelta(S.l[S.f][S.ypos][S.x]))return
+ stop()
+ move(S.x,S.ypos,true)
+}
+function move(x,y,activate=false){
 clearPreview()
 if(S.won)return false
 let row=S.l[S.f][y],t=row[x],msg='',fail=m=>{$('info').textContent=m;return false}
@@ -309,9 +317,18 @@ effect(t==='D'?'win':'hit');S.hp-=v;S.gold+=g;msg='击败'+n+'　生命 −'+v+'
 if(key){effect("door");S[key]--;msg='使用了'+loot[key][0]}
 if(loot[t]){effect("loot");let [n,k,v]=loot[t];S[k]+=v;msg=n+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v}
 if(key||loot[t]||mobs[t])row[x]='.'
-if(t==='>'||t==='<'&&S.f){effect('stairs');let up=t==='>';S.f+=up?1:-1;x=up?1:9;y=up?9:1;msg='抵达'+names[S.f]}
+const delta=stairDelta(t),changing=activate&&delta!==0
+if(changing){
+ effect('stairs');fight=null;S.f+=delta
+ x=delta>0?1:9;y=delta>0?9:1
+ msg='抵达'+names[S.f]+'　可继续走，或点脚下返回。'
+}else if(delta){
+ msg='可直接走过，按回车或点击脚下前往'+names[S.f+delta]+'。'
+}else if(!msg&&stairDelta(S.l[S.f][S.ypos][S.x])){
+ msg='继续探索'+names[S.f]
+}
 const now=performance.now(),[px,py]=position(now)
-walk=motion&&t!=='>'&&t!=='<'?{x:px,y:py,start:now+(mobs[t]?105:0),duration:mobs[t]?160:105,foot:(x+y)%2?1:-1}:null
+walk=motion&&!changing?{x:px,y:py,start:now+(mobs[t]?105:0),duration:mobs[t]?160:105,foot:(x+y)%2?1:-1}:null
 S.x=x;S.ypos=y;render(msg,t==="."&&!msg)
 if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('王座重燃','<p>烬王倒下，钟声再次响彻五层高塔。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
 return true}
@@ -344,15 +361,25 @@ clearPreview()
 stop();let r=map.getBoundingClientRect(),X=Math.floor((e.clientX-r.left)*11/r.width),Y=Math.floor((e.clientY-r.top)*11/r.height)
 let queue=[[S.x,S.ypos,[]]],seen=new Set()
 for(let [x,y,path] of queue){
-if(x===X&&y===Y){if(!path.length)return;timer=setInterval(()=>{if(!move(...path.shift())||!path.length)stop()},motion?110:65);return}
+if(x===X&&y===Y){
+ if(!path.length)return useStairs()
+ timer=setInterval(()=>{
+  const [nx,ny]=path.shift()
+  if(!move(nx,ny,path.length===0)||!path.length)stop()
+ },motion?110:65)
+ return
+}
 for(let [a,b] of dirs){let i=x+a,j=y+b,t=S.l[S.f][j][i],id=j*11+i
-if(!seen.has(id)&&(t==='.'||i===X&&j===Y&&t!=='#')){seen.add(id);queue.push([i,j,[...path,[i,j]]])}}
+if(!seen.has(id)&&(t==='.'||t==='<'||t==='>'||i===X&&j===Y&&t!=='#')){seen.add(id);queue.push([i,j,[...path,[i,j]]])}}
 }
 $('info').textContent='路被挡住了，请先点击沿途的物品、门或怪物。'}
 document.onkeydown=e=>{
 if(modal.open||e.metaKey||e.ctrlKey||e.altKey)return
 let k=e.key.toLowerCase(),i=['arrowright','arrowleft','arrowdown','arrowup','d','a','s','w'].indexOf(k)
-if(i>=0){e.preventDefault();stop();let [a,b]=dirs[i%4];move(S.x+a,S.ypos+b)}
+if(k==='enter'&&stairDelta(S.l[S.f][S.ypos][S.x])&&!e.target.closest('button')){
+ e.preventDefault();if(!e.repeat)useStairs();return
+}
+if(i>=0){if(e.target.closest('button'))e.target.blur();e.preventDefault();stop();let [a,b]=dirs[i%4];move(S.x+a,S.ypos+b)}
 if(k==='z')undo();if(k==='b')shop();if(k==='h')help()}
 const start='点击右边的黄钥匙开始冒险，前往右上角的楼梯。首次操作开启声音。'
 render(S.won?'已击败烬王！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
