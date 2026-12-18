@@ -120,9 +120,14 @@ function pressTile(i){
 function remaining(){return S.l[S.f].flat().filter(t=>'ACP'.includes(t)).length}
 function lockStatus(){return remaining()?'还有 '+remaining()+' 处金色机关，全部解开才能离开本层。':'封印已解除，前往右上角。'}
 
+// Keep the terrain and enemy counts, but mix physical guards into the spell floors.
+for(let f=20;f<23;f++){
+ let n=0
+ levels[f]=levels[f].map(row=>row.replace(/N/g,()=>++n%3===1?'L':'N'))
+}
 const mobs={g:['绿泥怪',35,16,3,3],b:['夜蝠',48,21,6,5],s:['骷髅兵',68,28,10,8],k:['铁卫',95,37,16,11],m:['焰术士',112,46,21,14],D:['烬王',480,85,37,50],w:['霜狼',145,89,46,17],h:['幽魂',155,85,55,21],q:['雷龙',230,116,68,26],X:['夜皇',1000,176,81,100],
  n:['冰翼',285,157,98,34],l:['金甲卫',320,171,115,38],o:['影刃',360,185,123,42],W:['铸金王',900,239,125,150],
- e:['火羽',430,245,146,48],F:['噬星者',2150,351,196,250],N:['星鸦',455,4,216,56],L:['月卫',525,7,242,65],E:['日灵',605,12,260,76],K:['钟王',1550,360,232,300],Z:['天枢龙',1850,85,355,500]}
+ e:['火羽',430,245,146,48],F:['噬星者',1900,330,190,250],N:['星鸦',455,4,216,56],L:['月卫',270,7,242,65],E:['日灵',605,12,260,76],K:['钟王',1550,360,232,300],Z:['天枢龙',1850,85,355,500]}
 const loot={z:['星印','seals',1],p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
 const inventory=()=>({gear:{atk:null,def:null},forge:{atk:0,def:0},pick:false,rooms:0,stones:0,elixirs:0,purchases:0})
 const fresh=()=>({...inventory(),seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
@@ -187,18 +192,29 @@ if(previousFloors<levels.length){
  S.purchases=Math.max(0,Math.min(5*(S.highest+1),Math.floor((S.atk+S.def-24-6*S.highest)/3)))}
  if(legacyVictory){S.l[previousFloors-1][1][9]='>';S.won=false}
 }
+// Fixed per-floor combat values. Revisiting never scales enemies with the player.
+const floorPower=[
+ {g:11,b:20},{b:13,s:30},{s:19,k:42},{k:39,m:9},{k:50,m:11},
+ {w:71,m:12},{w:73,h:84},{w:88,h:88,q:111},{w:102,h:99,q:121},{h:92,q:132},
+ {n:156,q:129,h:131},{n:155,l:184,q:163},{n:172,l:195,o:166},{n:180,l:208,o:182},{n:191,l:216,o:185},
+ {e:227,o:207,l:212},{e:258,o:232,l:229},{e:273,o:253,l:244},{e:275,o:249,l:260},{e:286,o:258,l:267},
+ {L:290},{L:309},{L:324},{L:340},{L:354},{L:360},{L:380},{L:393},{L:402},{L:414}
+]
 function stats(t){
  const data=mobs[t].slice()
+ data[2]=floorPower[S.f][t]??data[2]
+ if('kmlnoeqL'.includes(t))data[1]=Math.round(data[1]*.72)
+ if('NE'.includes(t)){data[3]+=35;data[1]=Math.round(data[1]*.85)}
  if(t==='X'){data[2]-=12*S.seals;data[3]-=6*S.seals}
  return data
 }
-const traits={Z:'法伤 · 无视防御',N:'法伤 · 无视防御',L:'法伤 · 无视防御',E:'法伤 · 无视防御',n:'先攻',o:'穿透 28 防',e:'双击',w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
+const traits={m:"法伤 · 无视防御",Z:'法伤 · 无视防御',N:'法伤 · 无视防御',E:'法伤 · 无视防御',n:'先攻',o:'穿透 28 防',e:'双击',w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
 function damage(t){
  const [,hp,a,d]=stats(t)
  if(S.atk<=d)return Infinity
  const rounds=Math.ceil(hp/(S.atk-d))-('wn'.includes(t)?0:1)
  const defense=t==='o'?Math.max(0,S.def-28):t==='h'?Math.max(0,S.def-20):S.def
- if('NLEZ'.includes(t))return rounds*a
+ if('mNEZ'.includes(t))return rounds*a
  return rounds*Math.max(0,a-defense)*('qe'.includes(t)?2:1)
 }
 const colors={y:'#efb957',b:'#60afff',r:'#fa6367'}
@@ -668,6 +684,7 @@ function help(full=false){
  if(!full&&S.highest<20){
  let text='<p>点击右侧黄钥匙，再去右上角。点击目标会自动走过空地，点楼梯换层。也能用方向键移动、回车换层。</p><p>对照怪物手册选损血少的路线。红宝石加攻击，蓝宝石加防御，药水补血。杀怪赚金币，按 B 升级。</p>'
  if(S.highest>=1)text+='<p>T 传送到已探索楼层。Z 撤销。进度自动保存到本浏览器。</p>'
+ if(S.highest>=3)text+='<p>焰术士的法伤无视防御。怪物的属性按楼层固定，先跳过高损血战斗，变强后传送回来。</p>'
  if(S.highest>=4)text+='<p>击败五层烬王后点脚下上楼。霜狼先攻，幽魂穿透防御，雷龙双击。</p>'+legend('z','六、七、九层的星印可削弱十层夜皇。')
  if(S.highest>=10)text+=legend('i','用破墙镐打开金色裂纹墙。按 I 打开背包，用锻造石强化装备。')+legend('j','生命露存进背包，每瓶回复 200 点。')
  return show('玩法说明',text+'<p>M 打开菜单，可手动保存、读档或导出。H 开关说明，B 开关商店。再次按相同快捷键即可关闭窗口。</p>'+btn('完整图鉴与后续玩法','help(true)'))
@@ -675,7 +692,7 @@ function help(full=false){
 
  show('玩法说明 · 三十层远征',
  '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败第 10 层夜皇和第 15 层铸金王后，同样点脚下上楼。第 20 层击败噬星者后进入机关篇。第 30 层击败天枢龙通关。</p>'+
- '<h3>机关篇 · 21～30 层</h3><p>星鸦、月卫、日灵和天枢龙每次反击分别造成 4、7、12、85 点法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
+ '<h3>机关篇 · 21～30 层</h3><p>月卫使用物理攻击。星鸦、日灵和天枢龙每次反击分别造成 4、12、85 点法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
  '<p>连灯要熄灭全部灯，移石要按顺序排列，星盘要让箭头朝上。可重置或点提示查看下一步。退出未完成的谜题会重置该盘，已解机关会保存。</p><p>B 商店、H 说明、T 传送、I 背包，再按同一键关闭。</p>'+
  '<h3>楼梯与传送</h3><p>点目标自动寻路，也可用方向键或 WASD。点楼梯换层，点楼梯另一侧可直接穿过。键盘走到楼梯上按回车换层。</p><p>点地图上方的「楼层传送」或按 T，免费回到已到达楼层的入口。</p>'+
  legend('z','星印藏在第 6、7、9 层。走上去就能拾取，每枚使夜皇攻击 −12、防御 −6。可不收集。')+
@@ -684,7 +701,7 @@ function help(full=false){
  legend('i','破墙镐 · 第 11 层入口旁，可重复使用')+legend('%','金色裂纹墙 · 有镐后走向它，打开密室')+legend('f','锻造石 · 每枚强化攻击或防御 4 点，每件最多强化 6 次')+legend('j','生命露 · 存在背包，使用时恢复 200 生命')+
  '<h3>道具图鉴</h3>'+legend('a','红宝石　攻击 +4')+legend('d','蓝宝石　防御 +4')+legend('p','生命药水　生命 +130')+
  '<div class="legend">'+['y','c','r'].map(t=>icon(t,26)).join('')+'同色钥匙开同色门，每次消耗一把。</div>'+
- '<h3>战斗与升级</h3><p>先看怪物手册的预计损血，再撞怪战斗。每击伤害为攻击减对方防御，最低为零。通常骑士先攻，致命战斗会被阻止。</p>'+
+ '<h3>战斗与升级</h3><p>先看怪物手册的预计损血，再撞怪战斗。物理伤害为攻击减对方防御，最低为零。焰术士等法伤怪无视防御。同种怪物在高层可能更强，回低层时不会随骑士变强。通常骑士先攻，致命战斗会被阻止。</p>'+
  legend('w','霜狼和冰翼先攻，能一击击败它也要先挨一下。')+legend('h','幽魂穿透 20 防，影刃穿透 28 防。')+legend('q','雷龙和火羽每轮反击两次。')+
  '<p>击杀怪物赚金币，打开金币商店或按 B，提升攻击、防御或生命。前 20 次每次 15 金币，之后每 10 次涨 8 金币，传送不改变价格。</p>'+
  '<h3>存档与撤销</h3><p>按 M 打开菜单。支持三个手动档、每五层检查点和 JSON 导入导出。进度自动保存在当前浏览器。点撤销或按 Z 可回退本次打开以来最近 300 步。刷新后撤销记录清空。</p>')
