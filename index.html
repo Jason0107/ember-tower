@@ -14,8 +14,9 @@ header{margin-bottom:9px}
 .legend{display:flex;align-items:center;gap:7px;margin:5px 0}.legend canvas{flex-shrink:0}
 dialog>button:last-child{position:sticky;bottom:0;border-color:#a9874d}
 @media(max-width:760px){#guide{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:5px;font-size:12px;margin-bottom:6px}#guide #seal{margin:0}#guide button{padding:3px 5px;font-size:13px}nav{gap:3px}nav button{padding:6px 5px}dialog{padding:15px}}
+@media(max-width:420px){nav button,nav #motion{font-size:12px!important;padding:6px 4px!important}nav{flex-wrap:wrap}}
 </style>
-<main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="help()">玩法说明</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
+<main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="bag()">背包</button><button onclick="help()">玩法说明</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <div id="guide"><button onclick="travel()">楼层传送</button><span>免费返回已到达的楼层入口</span><button id="seal" onclick="sealGuide()"></button><span id="sealHint"></span></div>
 <section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
 <div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　点击寻路　·　回车使用楼梯　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><dialog id="modal"></dialog>
@@ -32,32 +33,101 @@ const levels=[
 ['###########','#d.h..#p.>#','#B###.#.###','#.w.#q..h.#','#.#.#.#.#.#','#c#...#.#a#','#.###h#Y###','#h.p#.#.q.#','#.#.#.###.#','#<..w..y.p#','###########'],
 ['###########','#z.q.R#q.>#','#####.#.#.#','#aY..h..#p#','#.###.#q###','#w..#d#..r#','###q###.#.#','#p....h.#a#','#.#.###Y###','#<..y.w..d#','###########'],
 ['###########','#a..q#..qX#','#B##.#.####','#..h...h.p#','###.#q###.#','#d..#.#..q#','#.###.#.#.#','#h.c#...#d#','#.#.###h###','#<..q..Yap#','###########']]
-const names=['灰石门廊','蝙蝠地窟','沉钟回廊','赤焰要塞','余烬王座','冰镜长廊','幽魂圣堂','雷鸣铸炉','暮星祭坛','永夜之巅']
-const mobs={g:['绿泥怪',35,18,3,3],b:['夜蝠',48,23,6,5],s:['骷髅兵',68,29,10,8],k:['铁卫',95,37,16,12],m:['焰术士',112,46,21,16],D:['烬王',480,85,37,50],w:['霜狼',145,91,46,6],h:['幽魂',155,88,55,7],q:['雷龙',230,121,68,9],X:['夜皇',1170,188,81,100]}
+levels.push(...[["###########","####p..n.>#","##%###.#.##","#a..n..#qd#","#.#.##.#.##","#h#..y.Y..#","#.###n###.#","#...#...#n#","#.#q###.#.#","#<iuj...p.#","###########"],
+["###########","####a..l.>#","#%##.#.##.#","#..n.#..#p#","##.#.##q###","#p.l..Y...#","#.#.###.###","#n#..d#n.v#","#.#.###.#.#","#<.y..l.#j#","###########"],
+["###########","####d.#..>#","##%##.#l###","#l..p.#...#","#.#.###.#n#","#.#..o..#a#","#n###.###.#","#..l#...o.#","##.###Y##.#","#<..y..n.j#","###########"],
+["###########","####p.n..>#","#%###.#.#.#","#..o..#.#l#","##.#.##.#.#","#d.#.l..#a#","#Y###.#o###","#...#.#..p#","#.#n#.#.#.#","#<.y..o.#j#","###########"],
+["###########","####a..o.W#","##%###.####","#...l..#dj#","#o#.#.##Y##","#.#p#...n.#","#.#.###.#.#","#n..o.#.#l#","#.###.#.#.#","#<.y..l..p#","###########"],
+["###########","####j..e.>#","#%##.#.##.#","#..o.#..#p#","#.#.###e#.#","#l#..a#...#","#.##Y##.#o#","#..e..n.#d#","##.##.#.###","#<U..y..p.#","###########"],
+["###########","####d.e..>#","##%#.##.###","#...o.#.l.#","#.###.#.#.#","#e.p#...#a#","###.#e###Y#","#V..#..o..#","#.###.#.#.#","#<.y..#j#p#","###########"],
+["###########","####p.l.e>#","#%###.#.#.#","#..e..#.#j#","##.#.##o###","#a.#...e..#","#Y###.#.#.#","#..o#.#.#d#","##..#e#.#.#","#<.y..p.l.#","###########"],
+["###########","####..e..>#","##%#o###.##","#.l..#p#.e#","#.##.#.#.##","#e.d#..o..#","#.###.###Y#","#..o..#j.a#","#.#.#e#.#.#","#<.y#...#p#","###########"],
+["###########","####a...eF#","#%##.##.###","#..e.#..o.#","##.#.#e##.#","#j.#...#pd#","#o###.##Y##","#..l#..e..#","#.###.#.#.#","#<..y.o.#p#","###########"]])
+// Reflect selected maps across the stair axis, keeping both landings fixed.
+const mirrored=new Set([11,13,14,17,19])
+for(const f of mirrored){
+ const original=levels[f]
+ levels[f]=original.map((row,y)=>[...row].map((_,x)=>original[10-x][10-y]).join(''))
+}
+const names=['灰石门廊','蝙蝠地窟','沉钟回廊','赤焰要塞','余烬王座','冰镜长廊','幽魂圣堂','雷鸣铸炉','暮星祭坛','永夜之巅','遗忘矿坑','月银工坊','紫晶回廊','迷雾钟楼','黄金堡垒','日冕神殿','龙骨墓地','熔火裂谷','悬空王庭','星烬之门']
+const mobs={g:['绿泥怪',35,18,3,3],b:['夜蝠',48,23,6,5],s:['骷髅兵',68,29,10,8],k:['铁卫',95,37,16,11],m:['焰术士',112,46,21,14],D:['烬王',480,85,37,50],w:['霜狼',145,89,46,17],h:['幽魂',155,85,55,21],q:['雷龙',230,116,68,26],X:['夜皇',1000,176,81,100],
+ n:['冰翼',285,157,98,34],l:['金甲卫',320,171,115,38],o:['影刃',360,185,123,42],W:['铸金王',900,239,125,150],
+ e:['火羽',430,245,146,48],F:['噬星者',2250,360,196,250]}
 const loot={z:['星印','seals',1],p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
-const fresh=()=>({seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
+const inventory=()=>({gear:{atk:null,def:null},forge:{atk:0,def:0},pick:false,rooms:0,stones:0,elixirs:0,purchases:0})
+const fresh=()=>({...inventory(),seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
+const gear={u:['曙光剑','atk',12],v:['月银盾','def',12],U:['日冕剑','atk',26],V:['龙鳞盾','def',26]}
+const items={i:'破墙镐',j:'生命露',f:'锻造石','%':'裂纹墙'}
+function bag(){
+ const equipment=['atk','def'].map((k,i)=>{
+  const code=S.gear[k],lv=S.forge[k],label=i?'防御':'攻击'
+  if(!code)return legend(i?'=':'!',label+'装备 · '+(i?'12 层可找到盾牌':'11 层可找到长剑'))
+  return legend(code,gear[code][0]+' +'+lv+'　'+label+' +'+(gear[code][2]+lv*4))+
+   (lv===6?'<small>强化已满</small>':btn('强化'+(i?'盾牌':'长剑')+' · '+label+' +4',`forge('${k}')`))
+ }).join('')
+ show('背包与锻造','<p>攻击 '+S.atk+'　防御 '+S.def+'　生命 '+S.hp+'</p><hr>'+equipment+
+ legend('f','锻造石 × '+S.stones+' · 每次强化消耗 1 枚')+
+ '<small>自动穿戴更强的装备，替换时保留强化等级。</small><hr>'+
+ legend('i',S.pick?'已获得破墙镐 · 可重复使用':'第 11 层入口旁可找到破墙镐')+
+ legend('%','走向金色裂纹墙，开启密室。已发现 '+S.rooms+'/10')+
+ legend('j','生命露 × '+S.elixirs+' · 每瓶恢复 200 生命')+
+ (S.elixirs?btn('使用一瓶生命露','drink()'):''))
+}
+function forge(k){
+ if(!S.gear[k]||S.forge[k]>=6||S.won)return
+ if(!S.stones)return show('需要锻造石','<p>第 11～20 层各有一间密室。用破墙镐敲开金色裂纹墙，进去捡取锻造石。</p>'+btn('回到背包','bag()'))
+ snap();S.stones--;S.forge[k]++;S[k]+=4;effect('upgrade');render('强化成功，装备属性已计入面板。');bag()
+}
+function drink(){
+ if(!S.elixirs||S.won)return
+ snap();S.elixirs--;S.hp+=200;effect('loot');render('使用生命露，生命 +200。');bag()
+}
+function collect(t){
+ effect('loot')
+ if(gear[t]){
+  const [name,k,value]=gear[t],gain=value-(gear[S.gear[k]]?.[2]||0)
+  if(gain<=0)return '已持有更强装备，保留当前装备。'
+  S.gear[k]=t;S[k]+=gain
+  return '已装备'+name+'　'+(k==='atk'?'攻击':'防御')+' +'+gain+' · 可在背包强化'
+ }
+ if(t==='i'){S.pick=true;return '获得破墙镐！走向金色裂纹墙即可开辟密室。'}
+ if(t==='j'){S.elixirs++;return '生命露已放入背包，可随时恢复 200 生命。'}
+ if(t==='f'){S.stones++;return '获得锻造石！打开背包强化长剑或盾牌。'}
+ if(t==='%'){
+  S.rooms++
+  const room=S.l[S.f],supply=S.f%2?'p':'j'
+  if(mirrored.has(S.f)){room[9][9]='f';room[8][9]=supply}
+  else{room[1][1]='f';room[1][2]=supply}
+  return '发现密室！里面藏着锻造石和补给。'
+ }
+}
+
 const slot='emberTower-v1';let S=fresh(),historyStack=[],timer
 try{S=JSON.parse(localStorage.getItem(slot))||S}catch{}
-const legacyVictory=S.l.length===5&&S.won
-if(S.l.length===5){
- try{if(!localStorage.getItem(slot+'-backup5'))localStorage.setItem(slot+'-backup5',JSON.stringify(S))}catch{}
- S.l.push(...fresh().l.slice(5))
- if(S.won){S.l[4][1][9]='>';S.won=false}
- S.highest=legacyVictory?4:S.f
- S.seals=0
+const previousFloors=S.l.length
+const legacyVictory=previousFloors<levels.length&&S.won
+if(previousFloors<levels.length){
+ const backup=slot+'-backup'+previousFloors
+ try{if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify(S))}catch{}
+ S.l.push(...fresh().l.slice(previousFloors))
+ S.highest=legacyVictory?previousFloors-1:(S.highest??S.f)
+ S.seals??=0
+ Object.assign(S,inventory())
+ S.purchases=Math.max(0,Math.min(5*(S.highest+1),Math.floor((S.atk+S.def-24-6*S.highest)/3)))
+ if(legacyVictory){S.l[previousFloors-1][1][9]='>';S.won=false}
 }
 function stats(t){
  const data=mobs[t].slice()
  if(t==='X'){data[2]-=12*S.seals;data[3]-=6*S.seals}
  return data
 }
-const traits={w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
+const traits={n:'先攻',o:'穿透 28 防',e:'双击',w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
 function damage(t){
  const [,hp,a,d]=stats(t)
  if(S.atk<=d)return Infinity
- const rounds=Math.ceil(hp/(S.atk-d))-(t==='w'?0:1)
- const defense=t==='h'?Math.max(0,S.def-20):S.def
- return rounds*Math.max(0,a-defense)*(t==='q'?2:1)
+ const rounds=Math.ceil(hp/(S.atk-d))-('wn'.includes(t)?0:1)
+ const defense=t==='o'?Math.max(0,S.def-28):t==='h'?Math.max(0,S.def-20):S.def
+ return rounds*Math.max(0,a-defense)*('qe'.includes(t)?2:1)
 }
 const colors={y:'#efb957',b:'#60afff',r:'#fa6367'}
 ctx.scale(4,4)
@@ -73,7 +143,8 @@ $('motion').onclick=()=>{
 }
 motionLabel()
 function sprite(C,t,X,Y,n,time=0,stride=0){
-if(!'@gbskmDwhqXzpaycrd$+!='.includes(t))return
+if('uvUV'.includes(t)){sprite(C,'uU'.includes(t)?'!':'=',X,Y,n);if(t==='U'||t==='V'){C.save();C.fillStyle='#ffda71';C.fillRect(X+n*.1,Y+n*.15,n*.18,n*.18);C.restore()}return}
+if(!'nleoWFijf%@gbskmDwhqXzpaycrd$+!='.includes(t))return
 C.save();C.translate(X,Y);C.scale(n/32,n/32);C.lineJoin=C.lineCap='round'
 const ink='#141322',white='#fff7dc',steel=['#f5f8ff','#91a3bd','#475370'],gold=['#fff1a4','#efaf44','#a45029'],red=['#ffb098','#ed4e4b','#962842'],blue=['#affaff','#409aff','#3548b3'],violet=['#dab2ff','#995fd4','#472968']
 function draw(p,f,s=ink,w=1){
@@ -89,7 +160,42 @@ const phase=time?time*2.4+X*.12+Y*.23:0,wave=Math.sin(phase)
 function pivot(x,y,angle){C.translate(x,y);C.rotate(angle);C.translate(-x,-y)}
 if(t==='g'){C.translate(16,27);C.scale(1-wave*.035,1+wave*.075);C.translate(-16,-27)}
 if(t==='b'||t==='m')C.translate(0,wave*1.15)
-if(t==='z'){
+if(t==='%'){
+ draw('M0 0H32V32H0Z','#51495c')
+ line('M0 10H32M0 21H32M9 0V10M23 21V32','#2e293e',1)
+ line('M20 1L11 13L19 16L10 30M14 14L8 18','#ffce69',1.7)
+}else if(t==='i'){
+ line('M6 27L22 9','#5a3025',5);line('M6 26L22 9','#e8ac6b',3)
+ draw('M4 5Q26 1 28 26L20 14Z',steel);oval(19,10,2,2,gold)
+}else if(t==='j'){
+ draw('M13 4H19V12Q30 24 19 28H13Q2 24 13 12Z',['#c1fffa','#36eab6','#087e7b'])
+ line('M12 6H20',gold[1],4);line('M16 16V24M12 20H20',white,2)
+}else if(t==='f'){
+ draw('M4 14L11 6H22L28 15L22 25H10Z',violet,white)
+ line('M17 10L12 17H19L14 22',white,2)
+}else if('nleoWF'.includes(t)){
+ const hue={n:blue,l:gold,o:violet,e:red,W:gold,F:violet}[t]
+ C.translate(0,wave*.8)
+ if(t==='n'||t==='e'){
+  mirror(()=>{draw('M14 16L6 4L1 8L4 10L1 13L7 19L3 23L13 22Z',hue);line('M4 9L11 17',white)})
+  draw('M16 3L23 14L16 29L9 14Z',hue)
+  oval(16,15,5,4,ink);oval(16,15,2,3,white)
+ }else if(t==='l'||t==='o'){
+  mirror(()=>{draw('M14 26L7 27L4 21L8 16L11 5L16 2L16 28Z',hue)
+   line('M8 19L12 22',white,1.4)})
+  draw('M8 12L16 7L24 12L21 16H11Z',ink)
+  mirror(()=>line('M11 12L14 13','#fff5a0',1.5))
+  oval(16,21,2,2,white)
+ }else{
+  mirror(()=>{draw('M15 13L3 2L5 17L1 24L11 22L16 30',hue);line('M6 10L9 16',white)})
+  draw('M6 9L16 3L26 9L23 24L16 29L9 24Z',hue)
+  draw('M6 9L16 16L26 9L23 20H9Z',ink)
+  mirror(()=>line('M10 15L13 17','#ffdc83',2))
+  draw('M9 9L7 2L13 6L16 1L19 6L25 2L23 9Z',gold)
+  line('M16 18V25',white,1.5)
+ }
+}else if(t==='z'){
+
  C.translate(16,16+wave);pivot(0,0,wave*.1)
  oval(0,0,11,11,'#413669','#ffc874')
  draw('M0 -13L3 -3L10 0L3 3L0 13L-3 3L-10 0L-3 -3Z','#ffe081','#fff6cd')
@@ -203,7 +309,7 @@ function score(){
  if(!ac||!sound.music||document.hidden||ac.state!=='running')return
  nextNote=Math.max(nextNote,ac.currentTime+.012)
  while(nextNote<ac.currentTime+.16){
-  const i=beat%64,c=chords[i>>3],p=i%8,shift=[0,-2,3,0,-5,5,2,-3,3,-7][S.f]
+  const i=beat%64,c=chords[i>>3],p=i%8,shift=[0,-2,3,0,-5,5,2,-3,3,-7][S.f%10]
   if(!p)tone(musicBus,c[0]-12+shift,nextNote,2.5,.13)
   tone(musicBus,c[[0,1,2,1,3,1,2,1][p]]+shift,nextNote,.65,.055,'triangle')
   if(melody[i]){
@@ -289,6 +395,10 @@ const themes=[
  ['#392336','#77425d','#482339','#ffcea4','✦'],
  ['#191930','#373762','#202043','#ffe095','♚']
 ]
+for(const [color,crest] of [['#805339','⚒'],['#567695','☾'],['#78568c','♦'],['#557778','♧'],['#9b7744','♜'],['#95524b','☼'],['#526176','♠'],['#933b37','✦'],['#634c93','♕'],['#473567','✵']]){
+ const tint=k=>'#'+color.slice(1).match(/../g).map(v=>Math.round(parseInt(v,16)*k).toString(16).padStart(2,'0')).join('')
+ themes.push([tint(.43),color,tint(.7),'#ffd890',crest])
+}
 function position(now){
  if(walk&&now<walk.start)return [walk.x,walk.y,1]
  if(!walk)return [S.x,S.ypos,0]
@@ -349,7 +459,7 @@ $('hero').innerHTML=`<div class="row"><div id="portrait">${icon('@',60)}</div><s
 '<hr><h2>钥匙</h2><div id="keys">'+[...'ycr'].map(t=>`<div class="row" title="${loot[t][0]}">${icon(t,26)}<b>${S[t]}</b></div>`).join('')+'</div><div class="push"></div>'+btn('◆　金币商店','shop()')+'<div class="pair">'+btn('↶ 撤销','undo()')+btn('重新开始','restart()')+'</div>'
 $('book').innerHTML='<div class="row"><h2>怪物手册</h2><small>预计损血</small></div><hr>'+Object.keys(mobs).filter(t=>S.l[S.f].some(r=>r.includes(t))).map(t=>{
 let [n,h,a,d]=stats(t),v=damage(t)
-return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.highest>=5?'星印 '+S.seals+'/3 · 每枚使夜皇攻 −12、防 −6':'十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
+return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}<br>金币 +${mobs[t][4]}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.highest>=10?'密室 '+S.rooms+'/10 · 锻造石 × '+S.stones+' · 生命露 × '+S.elixirs:S.highest>=5?'星印 '+S.seals+'/3 · 每枚使夜皇攻 −12、防 −6':'二十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
 document.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
 paint();if(msg)$('info').textContent=msg
@@ -374,30 +484,41 @@ function show(title,body){clearPreview();stop();modal.innerHTML='<h2>'+title+'</
 function restart(){show('重新开始？','<p>当前进度会被清除。</p>'+btn('确认重玩','resetGame()'))}
 function resetGame(){fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start)}
 function travel(){
- if(S.won)return show('远征完成','<p>已击败夜皇。</p>')
+ if(S.won)return show('远征完成','<p>已击败噬星者。</p>')
  const options=names.slice(0,S.highest+1).map((name,f)=>{
-  const mark=S.l[f].some(row=>row.includes('z'))?icon('z',22)+'未收集':''
+  const mark=S.l[f].some(row=>row.includes('%'))?icon('%',20)+'密室':S.l[f].some(row=>row.includes('z'))?icon('z',22)+'未收集':''
   return f===S.f?'<div class="legend">当前 · '+(f+1)+'F '+name+mark+'</div>':btn((f+1)+'F '+name+mark,'jump('+f+')')
  })
- show('星轨传送','<p>点选楼层，免费回到它的入口。'+(S.highest===0?'到达第二层后即可往返。':'')+'</p>'+legend('z','标有星印的楼层还有星印可拿。')+options.join(''))
+ show('星轨传送','<p>点选楼层，免费回到它的入口。'+(S.highest===0?'到达第二层后即可往返。':'')+'</p>'+legend('z','标有星印的楼层还有星印可拿。')+(S.highest>=10?legend('%','裂纹墙表示还有未开启的密室。'):'')+options.join(''))
 }
 function jump(f){
  if(f>S.highest||S.won)return
  snap();modal.close();walk=fight=null;S.f=f;S.x=1;S.ypos=9;effect('stairs');render('传送至'+names[f])
 }
-function shop(){show('金币商店','<p>持有 '+S.gold+' 枚金币，每次升级花费 15 枚。</p>'+['攻击 +3','防御 +3','生命 +200'].map((n,i)=>btn(n,'buy('+i+')')).join(''))}
-function buy(i){if(S.gold<15||S.won)return show('无法购买','<p>需要 15 枚金币，且尚未通关。</p>');snap();effect("upgrade");S.gold-=15;S[['atk','def','hp'][i]]+=[3,3,200][i];render('升级成功！');shop()}
+// Prices follow lifetime purchases, independent of current floor.
+function price(){return 15+Math.max(0,Math.floor(S.purchases/10)-1)*8}
+function shop(){
+ show('金币商店','<p>持有 '+S.gold+' 枚金币 · 本次 '+price()+' 枚</p><small>前 20 次每次 15 枚，之后每 10 次涨 8 枚。再买 '+(S.purchases<20?20-S.purchases:10-S.purchases%10)+' 次涨价，全塔同价。</small>'+
+ ['攻击 +3','防御 +3','生命 +200'].map((n,i)=>btn(n,'buy('+i+')')).join(''))
+}
+function buy(i){
+ if(S.gold<price()||S.won)return show('无法购买','<p>'+(S.won?'已通关。':'还差 '+(price()-S.gold)+' 枚金币。')+'</p>')
+ snap();effect('upgrade');S.gold-=price();S.purchases++
+ S[['atk','def','hp'][i]]+=[3,3,200][i];render('升级成功！');shop()
+}
 function help(){
- show('玩法说明 · 十层远征',
- '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败十层夜皇即可通关。</p>'+
+ show('玩法说明 · 二十层远征',
+ '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败第 10 层夜皇和第 15 层铸金王后，同样点脚下上楼。第 20 层击败噬星者即可通关。</p>'+
  '<h3>楼梯与传送</h3><p>点目标自动寻路，也可用方向键或 WASD。点楼梯换层，点楼梯另一侧可直接穿过。键盘走到楼梯上按回车换层。</p><p>点地图上方的「楼层传送」或按 T，免费回到已到达楼层的入口。</p>'+
  legend('z','星印藏在第 6、7、9 层。走上去就能拾取，每枚使夜皇攻击 −12、防御 −6。可不收集。')+
  btn('查看星印进度','sealGuide()')+
+ '<h3>背包与密室 · 11 层起</h3><p>点背包或按 I 查看物品。第 11、16 层有长剑，第 12、17 层有盾牌。拾取后自动换装，保留强化等级。</p>'+
+ legend('i','破墙镐 · 第 11 层入口旁，可重复使用')+legend('%','金色裂纹墙 · 有镐后走向它，打开密室')+legend('f','锻造石 · 每枚强化攻击或防御 4 点，每件最多强化 6 次')+legend('j','生命露 · 存在背包，使用时恢复 200 生命')+
  '<h3>道具图鉴</h3>'+legend('a','红宝石　攻击 +4')+legend('d','蓝宝石　防御 +4')+legend('p','生命药水　生命 +130')+
  '<div class="legend">'+['y','c','r'].map(t=>icon(t,26)).join('')+'同色钥匙开同色门，每次消耗一把。</div>'+
  '<h3>战斗与升级</h3><p>先看怪物手册的预计损血，再撞怪战斗。每击伤害为攻击减对方防御，最低为零。通常骑士先攻，致命战斗会被阻止。</p>'+
- legend('w','霜狼先攻，能一击击败它也要先挨一下。')+legend('h','幽魂无视最多 20 点防御。')+legend('q','雷龙每轮反击两次。')+
- '<p>击杀怪物赚金币，打开金币商店或按 B，花 15 金币提升攻击、防御或生命。</p>'+
+ legend('w','霜狼和冰翼先攻，能一击击败它也要先挨一下。')+legend('h','幽魂穿透 20 防，影刃穿透 28 防。')+legend('q','雷龙和火羽每轮反击两次。')+
+ '<p>击杀怪物赚金币，打开金币商店或按 B，提升攻击、防御或生命。前 20 次每次 15 金币，之后每 10 次涨 8 金币，传送不改变价格。</p>'+
  '<h3>存档与撤销</h3><p>进度自动保存在当前浏览器。点撤销或按 Z 可回退本次打开以来最近 300 步。刷新后撤销记录清空。</p>')
 }
 function stairDelta(t){
@@ -413,22 +534,24 @@ clearPreview()
 if(S.won)return false
 let row=S.l[S.f][y],t=row[x],msg='',fail=m=>{$('info').textContent=m;return false}
 if(t==='#')return false
+if(t==='%'&&!S.pick)return fail('金色裂纹墙 · 先去第 11 层入口旁拿破墙镐。')
 let key={Y:'y',B:'c',R:'r'}[t]
 if(key&&!S[key])return fail('需要一把'+loot[key][0]+'。')
 if(mobs[t]&&damage(t)>=S.hp)return fail(damage(t)===Infinity?'攻击不足，先提升攻击。':'生命不足，先找药水或升级。')
 snap()
 if(mobs[t]){let v=damage(t),[n,,,,g]=mobs[t];if(motion)fight={start:performance.now(),t,x,y,loss:v}
-effect(t==='D'||t==='X'?'win':'hit');S.hp-=v;S.gold+=g;msg='击败'+n+'　生命 −'+v+'　金币 +'+g;S.won=t==='X'}
+effect('DXWF'.includes(t)?'win':'hit');S.hp-=v;S.gold+=g;msg='击败'+n+'　生命 −'+v+'　金币 +'+g;S.won=t==='F'}
 if(key){effect("door");S[key]--;msg='使用了'+loot[key][0]}
 if(loot[t]){effect("loot");let [n,k,v]=loot[t];S[k]+=v;msg=n+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v}
-if(key||loot[t]||mobs[t])row[x]=t==='D'?'>':'.'
+if(items[t]||gear[t])msg=collect(t)
+if(items[t]||gear[t]||key||loot[t]||mobs[t])row[x]='DXW'.includes(t)?'>':'.'
 if(t==='z')msg='星印 '+S.seals+'/3　夜皇攻击 −12、防御 −6。'
-if(t==='D')msg+='　脚下已开启通往第六层的楼梯。'
+if('DXW'.includes(t))msg+='　点脚下或按回车进入第 '+(S.f+2)+' 层。'
 const delta=stairDelta(t),changing=activate&&delta!==0
 if(changing){
  effect('stairs');fight=null;S.f+=delta;S.highest=Math.max(S.highest,S.f)
  x=delta>0?1:9;y=delta>0?9:1
- msg='抵达'+names[S.f]+'　可继续走，或点脚下返回。'
+ msg=S.f===10&&!S.pick?'右侧是破墙镐，拿到后可走向金色裂纹墙打开密室。':'抵达'+names[S.f]+'　可继续走，或点脚下返回。'
 }else if(delta){
  msg='可直接走过，按回车或点击脚下前往'+names[S.f+delta]+'。'
 }else if(!msg&&stairDelta(S.l[S.f][S.ypos][S.x])){
@@ -437,7 +560,7 @@ if(changing){
 const now=performance.now(),[px,py]=position(now)
 walk=motion&&!changing?{x:px,y:py,start:now+(mobs[t]?105:0),duration:mobs[t]?160:105,foot:(x+y)%2?1:-1}:null
 S.x=x;S.ypos=y;render(msg,t==="."&&!msg)
-if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('长夜破晓','<p>夜皇倒下，晨光穿过十层高塔。你收集了 '+S.seals+' 枚星印。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
+if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('长夜破晓','<p>噬星者倒下，晨光穿过二十层高塔。星印 '+S.seals+'/3　密室 '+S.rooms+'/10。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
 return true}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]]
 function stop(){clearInterval(timer)}
@@ -459,7 +582,9 @@ map.onpointermove=e=>{
  }else if(loot[t]){
    const [name,k,v]=loot[t]
    hint=t==='z'?'星印 · 拾取后夜皇攻击 −12、防御 −6':name+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v
- }else if(key)hint='开门消耗一把'+loot[key][0]+'　当前持有 '+S[key]+' 把'
+ }else if(items[t])hint=items[t]+(t==='%'?' · 用破墙镐开启密室':' · 拾取后可在背包查看')
+ else if(gear[t])hint=gear[t][0]+' · '+(gear[t][1]==='atk'?'攻击':'防御')+' +'+gear[t][2]+'（自动装备）'
+ else if(key)hint='开门消耗一把'+loot[key][0]+'　当前持有 '+S[key]+' 把'
  else if(t==='>'||t==='<'&&S.f)hint='前往'+names[S.f+(t==='>'?1:-1)]
  if(hint){priorMessage=$('info').textContent;$('info').textContent=hint}
 }
@@ -487,9 +612,9 @@ if(k==='enter'&&stairDelta(S.l[S.f][S.ypos][S.x])&&!e.target.closest('button')){
  e.preventDefault();if(!e.repeat)useStairs();return
 }
 if(i>=0){if(e.target.closest('button'))e.target.blur();e.preventDefault();stop();let [a,b]=dirs[i%4];move(S.x+a,S.ypos+b)}
-if(k==='t')travel();if(k==='z')undo();if(k==='b')shop();if(k==='h')help()}
-const start='十层远征 · 点击右边的黄钥匙出发，前往右上角楼梯。'
-render(legacyVictory?'第五层通关存档已接续，点脚下或按回车进入第六层。':S.won?'已击败夜皇，十层远征完成！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
+if(k==='i')bag();if(k==='t')travel();if(k==='z')undo();if(k==='b')shop();if(k==='h')help()}
+const start='二十层远征 · 点击右边的黄钥匙出发，前往右上角楼梯。'
+render(legacyVictory?'旧存档已接续，点脚下或按回车进入第 '+(previousFloors+1)+' 层。':S.won?'已击败噬星者，二十层远征完成！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
 
 let lastPaint=0
 function animate(now){
