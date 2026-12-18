@@ -6,8 +6,9 @@
 @media(max-width:760px){section{display:flex;flex-direction:column}aside:first-child{display:grid;grid-template-columns:repeat(4,1fr)}aside:first-child :is(hr,h2,small,#portrait,.push){display:none}#keys,.pair{grid-column:span 2}.row span{font-size:0}.row{gap:0}b{font-size:15px}header{margin-bottom:8px}h1{font-size:20px;letter-spacing:1px}header small,footer{display:none}main{padding:8px 0}#info{position:sticky;bottom:0;margin:0;font-size:13px}aside:last-child{display:grid;grid-template-columns:1fr 1fr}aside:last-child :is(hr,h2,button){grid-column:span 2}}
 header{flex-wrap:wrap;gap:7px}nav{display:flex;gap:5px}nav button{padding:5px 8px;font-size:13px}nav button[aria-pressed=true]{color:#ffdc90}
 @media(max-width:760px){nav{width:100%;justify-content:center}#floor{font-size:14px;letter-spacing:1px}aside:first-child>.row:first-child{display:none}aside:first-child>button{grid-column:span 2}aside:first-child .pair{grid-column:1/-1}#keys{grid-column:span 2}section,aside,article{min-width:0}}
+@media(max-width:760px){aside:last-child>small{grid-column:1/-1}.enemy{min-width:0}.enemy small{line-height:1.5}.enemy b{font-size:14px}.enemy{gap:4px}}
 </style>
-<main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
+<main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="travel()">传送</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <section><aside id="hero"></aside><article><canvas id="map" width="1408" height="1408"></canvas></article><aside id="book"></aside></section>
 <div id="info" aria-live="polite"></div><footer><span>方向键 / WASD 移动　·　点击寻路　·　回车使用楼梯　·　Z 撤销</span><span>H 玩法　 /　 B 商店</span></footer></main><dialog id="modal"></dialog>
 <script>
@@ -17,14 +18,39 @@ const levels=[
 ['###########','#a.Y.s..#>#','###.###.#s#','#p.b#c#.Y.#','#.#b#.#.#p#','#...s...Yd#','#g###.###b#','#.y...B...#','#.#s#.###p#','#<..#..y###','###########'],
 ['###########','#c..#p#k.>#','#.#s#.#Y###','#k#...#..a#','#.##.b.##.#','#..Y..s.Y.#','#p#.#.#p#k#','#d.s#.#a#.#','###.#.#B#.#','#<.y..#..y#','###########'],
 ['###########','#p.k.Y..m>#','#B###...###','#..mYy#s.d#','##.###Y##.#','#a.k..m...#','###.#.###k#','#c.s#.#p..#','#.###k##Y.#','#<..y...kr#','###########'],
-['###########','#p.m#..RkD#','#.#.#k###R#','#a#...m.kp#','###Y#####.#','#r.k..#d#m#','#.###.#B#.#','#m#c#..k..#','#.#s###.###','#<...y..p.#','###########']]
-const names=['灰石门廊','蝙蝠地窟','沉钟回廊','赤焰要塞','余烬王座']
-const mobs={g:['绿泥怪',35,18,3,3],b:['夜蝠',48,23,6,5],s:['骷髅兵',68,29,10,8],k:['铁卫',95,37,16,12],m:['焰术士',112,46,21,16],D:['烬王',480,85,37,50]}
-const loot={p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
-const fresh=()=>({f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
+['###########','#p.m#..RkD#','#.#.#k###R#','#a#...m.kp#','###Y#####.#','#r.k..#d#m#','#.###.#B#.#','#m#c#..k..#','#.#s###.###','#<...y..p.#','###########'],
+['###########','#z.w#p..w>#','#.#B###.#.#','#d#.#..m#a#','###w#.#.###','#c..m...Yp#','#.###w###.#','#m..#...w.#','#.#.###.#.#','#<.y..p.#d#','###########'],
+['###########','#a..w..#h>#','###.#.##.##','#p.h#..w..#','#.#.###.#.#','#.#c#z#.#d#','#w###B#h###','#...h...Yp#','###.#w###.#','#<..#..y.a#','###########'],
+['###########','#d.h..#p.>#','#B###.#.###','#.w.#q..h.#','#.#.#.#.#.#','#c#...#.#a#','#.###h#Y###','#h.p#.#.q.#','#.#.#.###.#','#<..w..y.p#','###########'],
+['###########','#z.q.R#q.>#','#####.#.#.#','#aY..h..#p#','#.###.#q###','#w..#d#..r#','###q###.#.#','#p....h.#a#','#.#.###Y###','#<..y.w..d#','###########'],
+['###########','#a..q#..qX#','#B##.#.####','#..h...h.p#','###.#q###.#','#d..#.#..q#','#.###.#.#.#','#h.c#...#d#','#.#.###h###','#<..q..Yap#','###########']]
+const names=['灰石门廊','蝙蝠地窟','沉钟回廊','赤焰要塞','余烬王座','冰镜长廊','幽魂圣堂','雷鸣铸炉','暮星祭坛','永夜之巅']
+const mobs={g:['绿泥怪',35,18,3,3],b:['夜蝠',48,23,6,5],s:['骷髅兵',68,29,10,8],k:['铁卫',95,37,16,12],m:['焰术士',112,46,21,16],D:['烬王',480,85,37,50],w:['霜狼',145,91,46,6],h:['幽魂',155,88,55,7],q:['雷龙',230,121,68,9],X:['夜皇',1170,188,81,100]}
+const loot={z:['星印','seals',1],p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
+const fresh=()=>({seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
 const slot='emberTower-v1';let S=fresh(),historyStack=[],timer
 try{S=JSON.parse(localStorage.getItem(slot))||S}catch{}
-const damage=t=>{let [,hp,a,d]=mobs[t];return S.atk<=d?Infinity:(Math.ceil(hp/(S.atk-d))-1)*Math.max(0,a-S.def)}
+const legacyVictory=S.l.length===5&&S.won
+if(S.l.length===5){
+ try{if(!localStorage.getItem(slot+'-backup5'))localStorage.setItem(slot+'-backup5',JSON.stringify(S))}catch{}
+ S.l.push(...fresh().l.slice(5))
+ if(S.won){S.l[4][1][9]='>';S.won=false}
+ S.highest=legacyVictory?4:S.f
+ S.seals=0
+}
+function stats(t){
+ const data=mobs[t].slice()
+ if(t==='X'){data[2]-=12*S.seals;data[3]-=6*S.seals}
+ return data
+}
+const traits={w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
+function damage(t){
+ const [,hp,a,d]=stats(t)
+ if(S.atk<=d)return Infinity
+ const rounds=Math.ceil(hp/(S.atk-d))-(t==='w'?0:1)
+ const defense=t==='h'?Math.max(0,S.def-20):S.def
+ return rounds*Math.max(0,a-defense)*(t==='q'?2:1)
+}
 const colors={y:'#efb957',b:'#60afff',r:'#fa6367'}
 ctx.scale(4,4)
 let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,walk=null
@@ -39,7 +65,7 @@ $('motion').onclick=()=>{
 }
 motionLabel()
 function sprite(C,t,X,Y,n,time=0,stride=0){
-if(!'@gbskmDpaycrd$+!='.includes(t))return
+if(!'@gbskmDwhqXzpaycrd$+!='.includes(t))return
 C.save();C.translate(X,Y);C.scale(n/32,n/32);C.lineJoin=C.lineCap='round'
 const ink='#141322',white='#fff7dc',steel=['#f5f8ff','#91a3bd','#475370'],gold=['#fff1a4','#efaf44','#a45029'],red=['#ffb098','#ed4e4b','#962842'],blue=['#affaff','#409aff','#3548b3'],violet=['#dab2ff','#995fd4','#472968']
 function draw(p,f,s=ink,w=1){
@@ -55,7 +81,34 @@ const phase=time?time*2.4+X*.12+Y*.23:0,wave=Math.sin(phase)
 function pivot(x,y,angle){C.translate(x,y);C.rotate(angle);C.translate(-x,-y)}
 if(t==='g'){C.translate(16,27);C.scale(1-wave*.035,1+wave*.075);C.translate(-16,-27)}
 if(t==='b'||t==='m')C.translate(0,wave*1.15)
-if('yrc'.includes(t)){
+if(t==='z'){
+ C.translate(16,16+wave);pivot(0,0,wave*.1)
+ oval(0,0,11,11,'#413669','#ffc874')
+ draw('M0 -13L3 -3L10 0L3 3L0 13L-3 3L-10 0L-3 -3Z','#ffe081','#fff6cd')
+ oval(0,0,2,2,'#fff')
+}else if(t==='w'){
+ C.translate(0,wave*.7)
+ mirror(()=>{draw('M16 7L10 8L4 3L5 15L2 20L9 19L8 23L16 28',blue)
+ draw('M6 7L10 10L7 13Z',ink)
+ line('M8 15L13 17',ink,2)})
+ draw('M9 20L16 16L23 20L16 27Z',white)
+ oval(16,20,2.7,1.8,ink)
+}else if(t==='h'){
+ C.translate(0,wave*1.5)
+ draw('M4 27Q7 24 6 14C5 0 27 0 26 14Q25 24 29 26L21 23L16 28L11 24Z',['#f4fffb','#64e8d3','#21869b'])
+ oval(16,14,8,6,ink)
+ mirror(()=>oval(13,14,1.3,2.2,'#a0fff0'))
+}else if(t==='q'||t==='X'){
+ const king=t==='X',skin=king?violet:red
+ mirror(()=>{C.save();pivot(12,18,wave*.14)
+ draw('M13 18Q9 7 1 8L4 16L1 23L12 21Z',skin);C.restore()
+ draw('M12 14Q5 11 7 3L14 10Z',gold)})
+ draw('M7 12L16 7L25 12L23 23L16 29L9 23Z',skin)
+ mirror(()=>{line('M10 15L14 17',ink,3);line('M10 15L14 17','#ffed9a',1)})
+ draw('M10 22L16 19L22 22L16 26Z',ink)
+ mirror(()=>line('M13 22L14 24',white))
+ if(king)draw('M9 11L7 3L13 7L16 1L19 7L25 3L23 11Z',gold)
+}else if('yrc'.includes(t)){
 let c=t==='y'?gold:t==='c'?blue:red
 draw('M4 24L16 12A7 7 0 1 1 20 16L14 22L16 24L13 27L11 25L8 28Z',c)
 oval(22,10,3.3,3.3,'#28283d',ink);line('M6 24L18 12Q17 6 22 5',white,1.2)
@@ -142,7 +195,7 @@ function score(){
  if(!ac||!sound.music||document.hidden||ac.state!=='running')return
  nextNote=Math.max(nextNote,ac.currentTime+.012)
  while(nextNote<ac.currentTime+.16){
-  const i=beat%64,c=chords[i>>3],p=i%8,shift=[0,-2,3,0,-5][S.f]
+  const i=beat%64,c=chords[i>>3],p=i%8,shift=[0,-2,3,0,-5,5,2,-3,3,-7][S.f]
   if(!p)tone(musicBus,c[0]-12+shift,nextNote,2.5,.13)
   tone(musicBus,c[[0,1,2,1,3,1,2,1][p]]+shift,nextNote,.65,.055,'triangle')
   if(melody[i]){
@@ -221,7 +274,12 @@ const themes=[
  ['#1a2139','#36456b','#262e4a','#85ceff','♦'],
  ['#182f32','#37605c','#234645','#8be2bb','♢'],
  ['#382127','#704143','#502c31','#ff9a57','✦'],
- ['#2e1e37','#5a3960','#402740','#ffda87','♛']
+ ['#2e1e37','#5a3960','#402740','#ffda87','♛'],
+ ['#182d41','#396689','#214463','#b0f6ff','❄'],
+ ['#162c31','#305457','#173c41','#82ffdf','☽'],
+ ['#332346','#644980','#43265b','#ffe38b','ϟ'],
+ ['#392336','#77425d','#482339','#ffcea4','✦'],
+ ['#191930','#373762','#202043','#ffe095','♚']
 ]
 function position(now){
  if(walk&&now<walk.start)return [walk.x,walk.y,1]
@@ -256,7 +314,7 @@ C.fill(new Path2D('M-4 1 Q-5 -3 1 -11 Q1 -7 4 -4 L4 1Z'));C.restore();q(14,10,4,
 return}
 q(.3,.3,31.4,31.4,floorTile)
 if(S.f===4&&j===1&&i>=5){q(0,2,32,28,'#762c46');for(const dy of [3,28])q(0,dy,32,1,accent)}
-if(t==='D'){q(1,0,30,32,'#982c45');q(2,1,28,1,accent)}
+if(t==='D'||t==='X'){q(1,0,30,32,'#982c45');q(2,1,28,1,accent)}
 if('YBR'.includes(t)){
 let color=colors[{Y:'y',B:'b',R:'r'}[t]]
 q(2,2,28,30,'#131222');q(4,4,24,28,color)
@@ -275,13 +333,13 @@ const icon=(t,n=32)=>`<canvas style="width:${n}px;height:${n}px" width="${4*n}" 
 const btn=(s,f)=>`<button onclick="${f}">${s}</button>`
 function render(msg,walking=false){
 if(!walking){
-$('floor').textContent='0'+(S.f+1)+' F · '+names[S.f]
+$('floor').textContent=String(S.f+1).padStart(2,'0')+' F · '+names[S.f]
 $('hero').innerHTML=`<div class="row"><div id="portrait">${icon('@',60)}</div><span><h2>骑士</h2><small>余烬远征</small></span></div><hr>`+
 [['+','生命','hp'],['!','攻击','atk'],['=','防御','def'],['$','金币','gold']].map(([t,n,k])=>`<div class="row" title="${n}">${icon(t,28)}<span>${n}</span><b>${S[k]}</b></div>`).join('')+
 '<hr><h2>钥匙</h2><div id="keys">'+[...'ycr'].map(t=>`<div class="row" title="${loot[t][0]}">${icon(t,26)}<b>${S[t]}</b></div>`).join('')+'</div><div class="push"></div>'+btn('◆　金币商店','shop()')+'<div class="pair">'+btn('↶ 撤销','undo()')+btn('重新开始','restart()')+'</div>'
 $('book').innerHTML='<div class="row"><h2>怪物手册</h2><small>预计损血</small></div><hr>'+Object.keys(mobs).filter(t=>S.l[S.f].some(r=>r.includes(t))).map(t=>{
-let [n,h,a,d]=mobs[t],v=damage(t)
-return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>收集宝石，击败第五层的烬王。</small>'+btn('？　玩法说明','help()')
+let [n,h,a,d]=stats(t),v=damage(t)
+return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.highest>=5?'星印 '+S.seals+'/3 · 每枚使夜皇攻 −12、防 −6':'十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
 document.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
 paint();if(msg)$('info').textContent=msg
@@ -292,9 +350,21 @@ function undo(){fight=null;clearPreview();stop();walk=null;modal.close();if(!his
 function show(title,body){clearPreview();stop();modal.innerHTML='<h2>'+title+'</h2>'+body+btn('返回','modal.close()');modal.showModal()}
 function restart(){show('重新开始？','<p>当前进度会被清除。</p>'+btn('确认重玩','resetGame()'))}
 function resetGame(){fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start)}
+function travel(){
+ if(S.won)return show('远征完成','<p>已击败夜皇。</p>')
+ const options=names.slice(0,S.highest+1).map((name,f)=>{
+  const mark=S.l[f].some(row=>row.includes('z'))?'　✦ 星印':''
+  return f===S.f?'<p>当前位置 · '+name+mark+'</p>':btn((f+1)+'F '+name+mark,'jump('+f+')')
+ })
+ show('星轨传送','<small>传送到已到达楼层的入口。✦ 表示还有星印。</small>'+options.join(''))
+}
+function jump(f){
+ if(f>S.highest||S.won)return
+ snap();modal.close();walk=fight=null;S.f=f;S.x=1;S.ypos=9;effect('stairs');render('传送至'+names[f])
+}
 function shop(){show('金币商店','<p>持有 '+S.gold+' 枚金币，每次升级花费 15 枚。</p>'+['攻击 +3','防御 +3','生命 +200'].map((n,i)=>btn(n,'buy('+i+')')).join(''))}
 function buy(i){if(S.gold<15||S.won)return show('无法购买','<p>需要 15 枚金币，且尚未通关。</p>');snap();effect("upgrade");S.gold-=15;S[['atk','def','hp'][i]]+=[3,3,200][i];render('升级成功！');shop()}
-function help(){show('玩法说明','<p>点击目标或用方向键、WASD 移动。寻路可穿过楼梯。点击楼梯会直接换层。用键盘走上楼梯后，按回车或点脚下换层，也可继续走。撞上怪物就会自动战斗，致命战斗会被阻止。</p><p>骑士先攻，每击伤害为攻击减对方防御，最低为零。杀敌赚金币，随时按 B 升级。</p><p>红宝石加攻击，蓝宝石加防御，药水恢复生命。钥匙开同色门，楼梯可往返。红门的钥匙在第四、五层都有。</p><p>Z 撤销本次打开以来最近 300 步。进度保存在当前浏览器。</p>')}
+function help(){show('玩法说明','<p>点击目标或用方向键、WASD 移动。寻路可穿过楼梯。点击楼梯会直接换层。用键盘走上楼梯后，按回车或点脚下换层，也可继续走。撞上怪物就会自动战斗，致命战斗会被阻止。</p><p>通常骑士先攻。霜狼先攻，幽魂无视最多 20 点防御，雷龙每轮攻击两次。每击伤害为攻击减对方防御，最低为零。杀敌赚金币，随时按 B 升级。</p><p>红宝石加攻击，蓝宝石加防御，药水恢复生命。钥匙开同色门，楼梯可往返。击败烬王后，点脚下进入上层。第六、七、九层藏着星印，能削弱十层夜皇。可随时传送至到过的楼层。</p><p>Z 撤销本次打开以来最近 300 步。进度保存在当前浏览器。</p>')}
 function stairDelta(t){
  return t==='>' && S.f+1<S.l.length ? 1 : t==='<' && S.f>0 ? -1 : 0
 }
@@ -313,13 +383,15 @@ if(key&&!S[key])return fail('需要一把'+loot[key][0]+'。')
 if(mobs[t]&&damage(t)>=S.hp)return fail(damage(t)===Infinity?'攻击不足，先提升攻击。':'生命不足，先找药水或升级。')
 snap()
 if(mobs[t]){let v=damage(t),[n,,,,g]=mobs[t];if(motion)fight={start:performance.now(),t,x,y,loss:v}
-effect(t==='D'?'win':'hit');S.hp-=v;S.gold+=g;msg='击败'+n+'　生命 −'+v+'　金币 +'+g;S.won=t==='D'}
+effect(t==='D'||t==='X'?'win':'hit');S.hp-=v;S.gold+=g;msg='击败'+n+'　生命 −'+v+'　金币 +'+g;S.won=t==='X'}
 if(key){effect("door");S[key]--;msg='使用了'+loot[key][0]}
 if(loot[t]){effect("loot");let [n,k,v]=loot[t];S[k]+=v;msg=n+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v}
-if(key||loot[t]||mobs[t])row[x]='.'
+if(key||loot[t]||mobs[t])row[x]=t==='D'?'>':'.'
+if(t==='z')msg='星印 '+S.seals+'/3　夜皇攻击 −12、防御 −6。'
+if(t==='D')msg+='　脚下已开启通往第六层的楼梯。'
 const delta=stairDelta(t),changing=activate&&delta!==0
 if(changing){
- effect('stairs');fight=null;S.f+=delta
+ effect('stairs');fight=null;S.f+=delta;S.highest=Math.max(S.highest,S.f)
  x=delta>0?1:9;y=delta>0?9:1
  msg='抵达'+names[S.f]+'　可继续走，或点脚下返回。'
 }else if(delta){
@@ -330,7 +402,7 @@ if(changing){
 const now=performance.now(),[px,py]=position(now)
 walk=motion&&!changing?{x:px,y:py,start:now+(mobs[t]?105:0),duration:mobs[t]?160:105,foot:(x+y)%2?1:-1}:null
 S.x=x;S.ypos=y;render(msg,t==="."&&!msg)
-if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('王座重燃','<p>烬王倒下，钟声再次响彻五层高塔。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
+if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('长夜破晓','<p>夜皇倒下，晨光穿过十层高塔。你收集了 '+S.seals+' 枚星印。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
 return true}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]]
 function stop(){clearInterval(timer)}
@@ -348,7 +420,7 @@ map.onpointermove=e=>{
  let hint=''
  if(mobs[t]){
    const [name,,,,coins]=mobs[t],loss=damage(t)
-   hint=name+'　'+(loss===Infinity?'攻击不足':loss>=S.hp?'生命不足，预计损血 '+loss:'损血 '+loss+'　战后生命 '+(S.hp-loss)+'　金币 +'+coins)
+   hint=name+'　'+(traits[t]||'')+'　'+(loss===Infinity?'攻击不足':loss>=S.hp?'生命不足，预计损血 '+loss:'损血 '+loss+'　战后生命 '+(S.hp-loss)+'　金币 +'+coins)
  }else if(loot[t]){
    const [name,k,v]=loot[t]
    hint=name+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v
@@ -381,8 +453,8 @@ if(k==='enter'&&stairDelta(S.l[S.f][S.ypos][S.x])&&!e.target.closest('button')){
 }
 if(i>=0){if(e.target.closest('button'))e.target.blur();e.preventDefault();stop();let [a,b]=dirs[i%4];move(S.x+a,S.ypos+b)}
 if(k==='z')undo();if(k==='b')shop();if(k==='h')help()}
-const start='点击右边的黄钥匙开始冒险，前往右上角的楼梯。首次操作开启声音。'
-render(S.won?'已击败烬王！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
+const start='十层远征 · 点击右边的黄钥匙出发，前往右上角楼梯。'
+render(legacyVictory?'第五层通关存档已接续，点脚下或按回车进入第六层。':S.won?'已击败夜皇，十层远征完成！':S.f||S.x!==1||S.ypos!==9?'继续探索'+names[S.f]:start)
 
 let lastPaint=0
 function animate(now){
