@@ -18,6 +18,7 @@ dialog>button:last-child{position:sticky;bottom:0;border-color:#a9874d}
 [hidden]{display:none!important}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tiles button{height:58px;font-size:25px;margin:0}.tiles .lit{background:#73502b;color:#ffda78}.tiles .suggest{outline:3px solid #85ffcb;color:#85ffcb}
 dialog.home{background:linear-gradient(#29233f,#171825);border-color:#987347;text-align:center}dialog.home h2{font-size:29px;letter-spacing:7px}.titleArt{background:radial-gradient(circle at 60% 45%,#c78360,#483553 48%,#24213b);margin-top:12px;overflow:hidden}.titleArt svg{display:block;width:100%}.subtitle{font-size:13px;color:#d2bfd1;margin:10px 0}.home .primary{background:#ecc27e;color:#352033;font-weight:bold;letter-spacing:4px}.home>button:last-child{display:none}.entry{border-top:1px solid #50445e;padding:9px 0}.entry strong{color:#ffd68a}nav{flex-wrap:wrap}dialog.home::backdrop{background:#090919e8;backdrop-filter:blur(6px)}
 .offer{justify-content:flex-start;text-align:left;gap:9px}.offer span:last-child{margin-left:auto;color:#ffdc90;text-align:right}.offer small{font-size:12px}.offer:disabled{opacity:.7}
+.story{line-height:1.85}.story canvas{margin:15px auto;background:radial-gradient(#614458,transparent 72%)}.story p:last-child{color:#ffd992}dialog strong{color:#ffd992}
 </style>
 <main><header><h1>♜ 魔塔 · 余烬王座</h1><h2 id="floor"></h2><small id="save"></small><nav><button onclick="bag()">背包</button><button onclick="help()">玩法说明</button><button onclick="mainMenu()">菜单</button><button id="music"></button><button id="fx"></button><button id="motion" style="padding:5px 8px;font-size:13px"></button></nav></header>
 <div id="guide"><button onclick="travel()">楼层传送</button><span>免费返回已到达的楼层入口</span><button id="seal" onclick="sealGuide()"></button><span id="sealHint"></span></div>
@@ -131,7 +132,7 @@ const mobs={g:['绿泥怪',35,16,3,3],b:['夜蝠',48,21,6,5],s:['骷髅兵',68,2
  e:['火羽',430,245,146,48],F:['噬星者',2000,352,190,250],N:['星鸦',455,4,216,56],L:['月卫',270,7,242,65],E:['日灵',605,12,260,76],K:['钟王',1650,412,232,300],Z:['天枢龙',2100,90,377,500]}
 const loot={z:['星印','seals',1],p:['生命药水','hp',130],a:['红宝石','atk',4],d:['蓝宝石','def',4],y:['黄钥匙','y',1],c:['蓝钥匙','c',1],r:['红钥匙','r',1]}
 const inventory=()=>({orders:[0,0],gear:{atk:null,def:null},forge:{atk:0,def:0},pick:false,rooms:0,stones:0,elixirs:0,purchases:0})
-const fresh=()=>({...inventory(),seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
+const fresh=()=>addAlcoves({...inventory(),seals:0,highest:0,f:0,x:1,ypos:9,hp:650,atk:15,def:9,gold:0,y:0,c:0,r:0,l:levels.map(l=>l.map(r=>[...r])),won:false})
 const gear={u:['曙光剑','atk',12],v:['月银盾','def',12],U:['日冕剑','atk',26],V:['龙鳞盾','def',26]}
 const items={i:'破墙镐',j:'生命露',f:'锻造石','%':'裂纹墙'}
 function bag(){
@@ -194,6 +195,7 @@ if(previousFloors<levels.length){
  S.purchases=Math.max(0,Math.min(5*(S.highest+1),Math.floor((S.atk+S.def-24-6*S.highest)/3)))}
  if(legacyVictory){S.l[previousFloors-1][1][9]='>';S.won=false}
 }
+addAlcoves(S)
 // Fixed per-floor combat values. Revisiting never scales enemies with the player.
 const floorPower=[
  {g:11,b:20},{b:13,s:30},{s:19,k:42},{k:39,m:9},{k:50,m:11},
@@ -207,11 +209,15 @@ function stats(t){
  data[2]=floorPower[S.f][t]??data[2]
  if('kmlnoeqL'.includes(t))data[1]=Math.round(data[1]*.72)
  if('NE'.includes(t)){data[3]+=35;data[1]=Math.round(data[1]*.85)}
+ if(t==='W')data[1]-=45*S.seals
+ if(t==='F')data[3]-=4*S.seals
+ if(t==='K')data[2]-=4*S.seals
+ if(t==='Z')data[2]-=3*S.seals
  if(t==='X'){data[2]-=12*S.seals;data[3]-=6*S.seals}
  return data
 }
 const fury={h:18,q:20,n:24,l:25,o:32,e:42,L:45}
-const traits={m:"法伤 · 无视防御",Z:'法伤 · 无视防御',N:'法伤 · 无视防御',E:'法伤 · 无视防御',n:'先攻',o:'穿透 28 防',e:'双击',w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱'}
+const traits={m:"法伤 · 无视防御",Z:'法伤 · 无视防御',N:'法伤 · 无视防御',E:'法伤 · 无视防御',n:'先攻',o:'穿透 28 防',e:'双击',w:'先攻',h:'穿透 20 防',q:'双击',X:'星印削弱',W:'星印削弱生命',F:'星印削弱防御',K:'星印削弱攻击'}
 for(const [t,bonus] of Object.entries(fury)){
  traits[t]=[traits[t],'第3轮起攻 +'+bonus].filter(Boolean).join(' · ')
 }
@@ -557,15 +563,15 @@ document.querySelector('nav button').hidden=S.highest<10
 $('guide').hidden=S.highest<1
 $('seal').hidden=$('sealHint').hidden=S.highest<5
 document.querySelector('footer').hidden=S.highest<1
-$('seal').innerHTML=icon('z',24)+'星印 '+S.seals+'/3'
-$('sealHint').textContent=S.seals===3?'已削弱夜皇 · 攻 −36、防 −18':(S.l[S.f].some(r=>r.includes('z'))?'本层有星印！':'收集星印削弱夜皇')+' · 点击查看位置'
+$('seal').innerHTML=icon('z',24)+'星印 '+S.seals+'/7'
+$('sealHint').textContent=S.seals===7?'七段记忆已集齐':(S.l[S.f].some(r=>r.includes('z'))?'本层有星印 · ':'')+nextEffect()
 $('floor').textContent=String(S.f+1).padStart(2,'0')+' F · '+names[S.f]
 $('hero').innerHTML=`<div class="row"><div id="portrait">${icon('@',60)}</div><span><h2>骑士</h2><small>余烬远征</small></span></div><hr>`+
 [['+','生命','hp'],['!','攻击','atk'],['=','防御','def'],['$','金币','gold']].map(([t,n,k])=>`<div class="row" title="${n}">${icon(t,28)}<span>${n}</span><b>${S[k]}</b></div>`).join('')+
 '<hr><h2>钥匙</h2><div id="keys">'+[...'ycr'].map(t=>`<div class="row" title="${loot[t][0]}">${icon(t,26)}<b>${S[t]}</b></div>`).join('')+'</div><div class="push"></div>'+btn('◆ 金币商店 Lv.'+(tier()+1),'shop()')+'<div class="pair">'+btn('↶ 撤销','undo()')+btn('重新开始','restart()')+'</div>'
 $('book').innerHTML='<div class="row"><h2>怪物手册</h2><small>预计损血</small></div><hr>'+Object.keys(mobs).filter(t=>S.l[S.f].some(r=>r.includes(t))).map(t=>{
 let [n,h,a,d]=stats(t),v=damage(t)
-return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}<br>金币 +${mobs[t][4]}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.f>=20?lockStatus():S.highest<4?'先捡钥匙，选择损血较少的路线。':S.highest>=10?'密室 '+S.rooms+'/10 · 锻造石 × '+S.stones+' · 生命露 × '+S.elixirs:S.highest>=5?'星印 '+S.seals+'/3 · 每枚使夜皇攻 −12、防 −6':'三十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
+return `<div class="enemy">${icon(t,34)}<div><div class="row">${n}<b style="color:${v?'#ff9682':'#8cdba0'}">${v===Infinity?'破不了防':v?'−'+v:'无伤'}</b></div><small>血 ${h}　攻 ${a}　防 ${d}<br>金币 +${mobs[t][4]}${traits[t]?"<br>":""}${traits[t]||''}</small></div></div>`}).join('')+ '<div class="push"></div><hr><small>'+(S.f>=20?lockStatus():S.highest<4?'先捡钥匙，选择损血较少的路线。':S.highest>=10?'密室 '+S.rooms+'/10 · 锻造石 × '+S.stones+' · 生命露 × '+S.elixirs:S.highest>=5?'星印 '+S.seals+'/7 · '+nextEffect():'三十层远征 · 击败五层烬王，开启上层')+'</small>'+btn('？　玩法说明','help()')
 document.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
 paint();if(msg)$('info').textContent=msg
@@ -577,14 +583,71 @@ function drawGuideIcons(){
  modal.querySelectorAll('[data-t]').forEach(e=>sprite(e.getContext('2d'),e.dataset.t,0,0,e.width))
 }
 function legend(t,label){return '<div class="legend">'+icon(t,30)+label+'</div>'}
+const echoes=[
+ [6,'左上角','雪','阿澈，别摸冰镜。你小时候舔过一次，我用半壶热茶才把你救下来。'],
+ [7,'中央蓝门后','歌','圣堂里有人唱咱们的摇篮曲。我等了很久，才想起下一句该由我唱。'],
+ [9,'左上角','名','我叫阿铃。我叫阿铃。趁我还记得，先把名字刻在这里。'],
+ [13,'右侧红宝石旁','火','铸匠说，塔钟每响一次，都会从守钟人身上取走一点东西。今天我忘了火烫手。'],
+ [18,'下方红宝石右侧','线','我在你的红围巾里缝了七颗小铜星。只要你在附近，我就听得见。'],
+ [24,'右侧药水旁','雨','塔顶下雨了。我把手伸出去，雨滴穿过了掌心。阿澈，我快要变成一段声音了。'],
+ [29,'左上角石廊','家','你还记得吗？敲两下，停一拍，再敲一下。这是咱们回家时叫门的暗号。']
+]
+// New alcoves occupy former stone only, never an old pickup or a cleared square.
+function addAlcoves(state){
+ for(const [f,x,y] of [[13,8,5],[18,6,9],[24,8,5],[29,2,1]]){
+  if(state.l[f-1][y][x]==='#')state.l[f-1][y][x]='z'
+ }
+ return state
+}
+const chapters=[
+ ['序章 · 迟到的早晨','@','镇上的鸡叫了三遍，太阳还没升起来。姐姐阿铃昨夜去塔顶敲晨钟，今早回来的只有她的信鸽。','纸条上只有半句话。「阿澈，要是我忘了回家的路……」你系好她织的红围巾，推开了塔门。'],
+ ['五层 · 空王座','D','烬王的甲胄散落一地。王座上坐着一个瘦小的老人，手里紧攥着一根断掉的钟绳。','「我也当过守钟人。你姐姐把记忆藏进了七枚星印。快去找，趁她还记得你。」'],
+ ['十层 · 没唱完的歌','X','夜皇的斗篷落下，露出一面银镜。镜子里，阿铃站在钟楼的雨中，嘴唇一张一合。','你贴近镜面。她在哼儿时的歌，却怎么也想不起最后一句。镜框背面刻着铸匠的地址。'],
+ ['十五层 · 铸匠的账簿','W','铸金王倒下时，一本账簿掉进炉灰。上面密密麻麻，都是历代守钟人的名字。','最后一行是阿铃的笔迹。「欠晨光一日。拿我的声音去吧。弟弟怕黑。」'],
+ ['二十层 · 红线','F','噬星者腹中滚出一枚铜铃。你把它系在围巾上，铃声穿过石墙，远处竟有一声微弱的回应。','门后的齿轮随之转动。每解开一道机关，晨钟的声音就能再往下传一层。'],
+ ['二十五层 · 最后一班岗','K','钟王把最后一把钥匙交给你。「塔顶的龙守着钟舌。打败它，钟声就能送回黎明。」','「那我姐姐呢？」钟王望向你的围巾。「得有人记得她是谁。七段记忆，少一段，钟里就得留下一道声音。」']
+]
+const sealRules={X:[10,'夜皇攻 −12、防 −6'],W:[15,'铸金王生命 −45'],F:[20,'噬星者防御 −4'],K:[25,'钟王攻击 −4'],Z:[30,'天枢龙每击法伤 −3']}
+function nextEffect(){
+ const key=Object.keys(sealRules).find(t=>S.l[sealRules[t][0]-1][1][9]===t)
+ return key?'每枚使'+sealRules[key][1]:'晨钟已响'
+}
+function ending(){
+ const full=S.seals===7
+ return full?['终章 · 有人应门','@','你把七枚星印嵌进钟舌。两下，停一拍，再一下。钟里响起一个熟悉的声音。「阿澈？又没带钥匙？」','朝阳照亮石阶。阿铃站在你身旁，低头替你把围巾系紧。「走吧，回家吃早饭。」']:
+ ['终章 · 守钟人','Z','你拉下钟绳。屋顶一片片亮起来，街角的面包铺升起了炊烟。钟里有人轻声问你叫什么。','「我是阿澈。明天我还来。」此后每天清晨，镇上的人都能看见一个系红围巾的骑士，提着两份早饭上塔。']
+}
+function ringHome(){
+ if(!ac||!sound.fx)return
+ const at=ac.currentTime
+ for(const delay of [0,.27,1.05]){
+  tone(fxBus,delay===0?62:delay<1?65:69,at+delay,1.9,.19)
+  tone(fxBus,delay===0?81:delay<1?84:88,at+delay,.75,.045)
+ }
+}
+function scene(i){
+ if(i===6&&S.seals===7)ringHome()
+ const [title,t,a,b]=i===6?ending():chapters[i]
+ let body='<div class="story">'+icon(t,76)+'<p>'+a+'</p><p>'+b+'</p></div>'
+ if(i===0)body+='<small>点击右边的黄钥匙出发，前往右上角楼梯。</small>'
+ if(i===6)body+='<p>星印 '+S.seals+'/7　密室 '+S.rooms+'/10　生命 '+S.hp+'</p>'+(S.seals<7?'<small>可从通关前的存档回去收集星印，再次挑战。</small>':btn('再敲一次晨钟','ringHome()'))+btn('主菜单','mainMenu()')
+ else if(i===5)body+=btn('查看星印','sealGuide()')
+ show(title,body)
+ modal.lastElementChild.textContent=i===0?'进入高塔':i===6?'返回地图':'继续冒险'
+}
+function journal(){
+ show('晨钟手记',chapters.slice(0,tier()+1).map(([title],i)=>btn(title,'scene('+i+')')).join('')+
+ (S.won?btn(ending()[0],'scene(6)'):'')+btn('星印与回忆 · '+S.seals+'/7','sealGuide()'))
+}
 function sealGuide(){
- const clues=[5,6,8].map(f=>{
-  const remain=S.l[f].some(r=>r.includes('z'))
-  const location={5:'左上角',6:'中央蓝门后',8:'左上角'}[f]
-  const state=!remain?'已收集':f>S.highest?'尚未到达':f===S.f?'本层未收集':'可传送 · 未收集'
-  return '<p>'+(f+1)+'F '+names[f]+' · '+location+'<br>'+state+'</p>'
+ const clues=echoes.map(([f,location,label,text])=>{
+  const remain=S.l[f-1].some(r=>r.includes('z'))
+  const state=!remain?'已收集':f-1>S.highest?'尚未到达':f-1===S.f?'本层未收集':'可传送 · 未收集'
+  return '<hr><p><strong>'+f+'F · '+label+'</strong>　'+state+'</p>'+(remain?'<small>'+names[f-1]+' · '+location+'</small>':'<p>「'+text+'」</p>')
  })
- show('星印 · '+S.seals+'/3',legend('z','金色四角星，外圈是紫底金环。')+'<p>走到星印上即可拾取。每枚永久降低夜皇 12 点攻击、6 点防御，怪物手册会自动更新。即使没集齐也能挑战夜皇。</p><hr>'+clues.join('')+btn('打开楼层传送','travel()'))
+ show('星印 · '+S.seals+'/7',legend('z','阿铃的七段记忆。拾取后永久生效，挑战首领不会消耗。')+
+ '<p>每枚星印对不同首领的效果</p>'+Object.values(sealRules).map(([f,label])=>'<div>'+f+'F　'+label+'</div>').join('')+
+ '<p>收齐七枚，改变最后的钟声。缺少星印也能通关。</p>'+(!S.won&&S.highest?btn('打开楼层传送','travel()'):'')+clues.join(''))
 }
 function readSlot(key){
  try{return JSON.parse(localStorage.getItem(slot+key))}catch{return null}
@@ -606,9 +669,9 @@ function mainMenu(){
  <path stroke="#ffbb68" stroke-width="4" d="M155 42v9m10 -9v9m-10 9v9m10 -9v9m-41 1v10m74 -15v9"/>
  <path fill="#f9a654" d="M153 105V91Q160 77 167 91V105Z"/><path fill="#be885d" d="M153 105H167L192 130H128Z"/></svg></div>
  <div class="subtitle">魔 塔　·　三 十 层 远 征</div>
- <button class="primary" onclick="modal.close()">${hasProgress?'继续冒险':'开始冒险'}</button>
+ <button class="primary" onclick="hasProgress?(S.won?scene(6):modal.close()):scene(0)">${hasProgress?(S.won?'重温结局':'继续冒险'):'开始冒险'}</button>
  <div class="subtitle">${describe(S)}</div>`+
- btn('存档与读档','archive()')+(hasProgress?btn('新的冒险','restart()'):'')+btn('玩法说明','help()'))
+ btn('存档与读档','archive()')+btn('晨钟手记','journal()')+(hasProgress?btn('新的冒险','restart()'):'')+btn('玩法说明','help()'))
  modal.classList.add('home');modal.scrollTop=0
 }
 function archive(note=''){
@@ -632,7 +695,7 @@ function validState(o){
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e8
  return o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(fresh(),k))&&
  Object.keys(fresh()).filter(k=>typeof fresh()[k]==='number').every(k=>num(o[k]))&&
- (o.orders===undefined||Array.isArray(o.orders)&&o.orders.length===2&&o.orders.every(n=>num(n)&&n<=90))&&o.hp>0&&o.f<=o.highest&&o.highest<30&&o.x>0&&o.x<10&&o.ypos>0&&o.ypos<10&&typeof o.won==='boolean'&&typeof o.pick==='boolean'&&
+ (o.orders===undefined||Array.isArray(o.orders)&&o.orders.length===2&&o.orders.every(n=>num(n)&&n<=90))&&o.seals<=7&&o.hp>0&&o.f<=o.highest&&o.highest<30&&o.x>0&&o.x<10&&o.ypos>0&&o.ypos<10&&typeof o.won==='boolean'&&typeof o.pick==='boolean'&&
  ['atk','def'].every((k,i)=>num(o.forge?.[k])&&o.forge[k]<=6&&(o.gear?.[k]===null||[i?'v':'u',i?'V':'U'].includes(o.gear?.[k])))&&
  Array.isArray(o.l)&&o.l.length===30&&o.l.every(level=>Array.isArray(level)&&level.length===11&&level.every((row,y)=>Array.isArray(row)&&row.length===11&&row.every((t,x)=>typeof t==='string'&&t.length===1&&((x*y===0||x===10||y===10)?t==='#':('#.<>YBR'+Object.keys({...loot,...items,...gear,...mobs}).join('')+'ACP').includes(t)))))
 }
@@ -645,7 +708,7 @@ function requestLoad(key){
 function applySave(key){
  const next=key==='file'?incoming:readSlot(key)?.state
  if(!validState(next)||!record('-before'))return archive('无法备份或存档无效，当前进度未改变。')
- stop();fight=walk=null;historyStack=[];modal.close();S=next;S.orders??=[0,0];hasProgress=true;render('已读取 · '+describe(S))
+ stop();fight=walk=null;historyStack=[];modal.close();S=addAlcoves(next);S.orders??=[0,0];hasProgress=true;render('已读取 · '+describe(S))
 }
 function exportGame(){
  const a=document.createElement('a')
@@ -663,11 +726,11 @@ modal.classList.remove('home')
 modal.dataset.hot=title.startsWith('玩法说明')?'h':title.startsWith('金币商店')||title==='无法购买'?'b':title==='背包与锻造'||title==='需要锻造石'?'i':title==='星轨传送'?'t':''
 clearPreview();stop();modal.innerHTML='<h2>'+title+'</h2>'+body+btn('返回','modal.close()');modal.showModal();modal.scrollTop=0;drawGuideIcons()}
 function restart(){show('重新开始？','<p>将开始新旅程，当前进度保留在「上次切换前」。手动档不会被清除。</p>'+btn('确认重玩','resetGame()'))}
-function resetGame(){if(hasProgress&&!record('-before'))return archive('无法备份，请先导出当前进度。');hasProgress=false;fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start)}
+function resetGame(){if(hasProgress&&!record('-before'))return archive('无法备份，请先导出当前进度。');hasProgress=false;fight=null;walk=null;modal.close();S=fresh();historyStack=[];render(start);scene(0)}
 function travel(){
- if(S.won)return show('远征完成','<p>已击败天枢龙。</p>')
+ if(S.won)return scene(6)
  const options=names.slice(0,S.highest+1).map((name,f)=>{
-  const mark=S.l[f].some(row=>row.includes('%'))?icon('%',20)+'密室':S.l[f].some(row=>row.includes('z'))?icon('z',22)+'未收集':''
+  const mark=(S.l[f].some(row=>row.includes('%'))?icon('%',20)+'密室':'')+(S.l[f].some(row=>row.includes('z'))?icon('z',22)+'星印':'')
   return f===S.f?'<div class="legend">当前 · '+(f+1)+'F '+name+mark+'</div>':btn((f+1)+'F '+name+mark,'jump('+f+')')
  })
  show('星轨传送','<p>点选楼层，免费回到它的入口。'+(S.highest===0?'到达第二层后即可往返。':'')+'</p>'+legend('z','标有星印的楼层还有星印可拿。')+(S.highest>=10?legend('%','裂纹墙表示还有未开启的密室。'):'')+options.join(''))
@@ -714,17 +777,17 @@ function help(full=false){
  let text='<p>点击右侧黄钥匙，再去右上角。点击目标会自动走过空地，点楼梯换层。也能用方向键移动、回车换层。</p><p>对照怪物手册选损血少的路线。红宝石加攻击，蓝宝石加防御，药水补血。按 B 打开商店。攻击和防御各自每买 3 次，下一次价格翻倍，生命本级固定价。每击败一位阶段首领，商店升级并重置攻防计数。</p>'
  if(S.highest>=1)text+='<p>T 传送到已探索楼层。Z 撤销。进度自动保存到本浏览器。</p>'
  if(S.highest>=3)text+='<p>焰术士的法伤无视防御。怪物的属性按楼层固定，先跳过高损血战斗，变强后传送回来。</p>'
- if(S.highest>=4)text+='<p>击败五层烬王后点脚下上楼。霜狼先攻，幽魂穿透防御，雷龙双击。标注「第3轮起」的怪物从第三轮攻击开始增伤，提升攻击可缩短战斗。</p>'+legend('z','六、七、九层的星印可削弱十层夜皇。')
+ if(S.highest>=4)text+='<p>击败五层烬王后点脚下上楼。霜狼先攻，幽魂穿透防御，雷龙双击。标注「第3轮起」的怪物从第三轮攻击开始增伤，提升攻击可缩短战斗。</p>'+legend('z','七枚星印能削弱后续首领。菜单里的「晨钟手记」可回看故事与线索。')
  if(S.highest>=10)text+=legend('i','用破墙镐打开金色裂纹墙。按 I 打开背包，用锻造石强化装备。')+legend('j','生命露存进背包，每瓶回复 200 点。')
  return show('玩法说明',text+'<p>M 打开菜单，可手动保存、读档或导出。H 开关说明，B 开关商店。再次按相同快捷键即可关闭窗口。</p>'+btn('完整图鉴与后续玩法','help(true)'))
  }
 
  show('玩法说明 · 三十层远征',
  '<p>从左下角出发，寻找右上角楼梯。击败五层烬王后，点脚下的楼梯进入六层。击败第 10 层夜皇和第 15 层铸金王后，同样点脚下上楼。第 20 层击败噬星者后进入机关篇。第 30 层击败天枢龙通关。</p>'+
- '<h3>机关篇 · 21～30 层</h3><p>月卫使用物理攻击。星鸦、日灵和天枢龙每次反击分别造成 4、12、90 点法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
+ '<h3>机关篇 · 21～30 层</h3><p>月卫使用物理攻击。星鸦、日灵和天枢龙每次反击基础法伤分别为 4、12、90 点，星印可降低天枢龙的法伤，忽略防御。提高攻击能减少反击次数。</p>'+legend('A','点击金色齿轮解谜。全部机关解开后才能上楼或挑战首领。')+
  '<p>连灯要熄灭全部灯，移石要按顺序排列，星盘要让箭头朝上。可重置或点提示查看下一步。退出未完成的谜题会重置该盘，已解机关会保存。</p><p>B 商店、H 说明、T 传送、I 背包，再按同一键关闭。</p>'+
  '<h3>楼梯与传送</h3><p>点目标自动寻路，也可用方向键或 WASD。点楼梯换层，点楼梯另一侧可直接穿过。键盘走到楼梯上按回车换层。</p><p>点地图上方的「楼层传送」或按 T，免费回到已到达楼层的入口。</p>'+
- legend('z','星印藏在第 6、7、9 层。走上去就能拾取，每枚使夜皇攻击 −12、防御 −6。可不收集。')+
+ legend('z','第 6、7、9、13、18、24、29 层各藏一枚星印，自动削弱后续首领。收齐七枚可改变结局。按 M 打开「晨钟手记」回看故事。')+
  btn('查看星印进度','sealGuide()')+
  '<h3>背包与密室 · 11 层起</h3><p>点背包或按 I 查看物品。第 11、16 层有长剑，第 12、17 层有盾牌。拾取后自动换装，保留强化等级。</p>'+
  legend('i','破墙镐 · 第 11 层入口旁，可重复使用')+legend('%','金色裂纹墙 · 有镐后走向它，打开密室')+legend('f','锻造石 · 每枚强化攻击或防御 4 点，每件最多强化 6 次')+legend('j','生命露 · 存在背包，使用时恢复 200 生命')+
@@ -761,7 +824,10 @@ if(key){effect("door");S[key]--;msg='使用了'+loot[key][0]}
 if(loot[t]){effect("loot");let [n,k,v]=loot[t];S[k]+=v;msg=n+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v}
 if(items[t]||gear[t])msg=collect(t)
 if(items[t]||gear[t]||key||loot[t]||mobs[t])row[x]='DXWFK'.includes(t)?'>':'.'
-if(t==='z')msg='星印 '+S.seals+'/3　夜皇攻击 −12、防御 −6。'
+if(t==='z'){
+ const note=echoes.find(([f])=>f===S.f+1)
+ msg='星印 '+S.seals+'/7 · '+note[2]+'「'+note[3]+'」'
+}
 if('DXWFK'.includes(t)){S.orders=[0,0];msg+='　商店升至 Lv.'+(tier()+1)+'！点脚下上楼。'}
 const priorHighest=S.highest,delta=stairDelta(t),changing=activate&&delta!==0
 if(changing){
@@ -780,7 +846,12 @@ if(changing&&S.f>priorHighest&&(S.f+1)%5===0){
  msg+=record('-cp'+(S.f+1))?'　已保存检查点。':'　检查点保存失败。'
 }
 render(msg,t==="."&&!msg)
-if(S.won)setTimeout(()=>{if(S.won&&!modal.open)show('长夜破晓','<p>天枢龙倒下，晨光穿过三十层高塔。星印 '+S.seals+'/3　密室 '+S.rooms+'/10。</p><p>剩余生命 '+S.hp+'　金币 '+S.gold+'</p>'+btn('再玩一次','resetGame()'))},motion?610:0)
+if('DXWFKZ'.includes(t)){
+ const chapter='DXWFKZ'.indexOf(t)+1,run=S
+ setTimeout(()=>{
+  if(S===run&&!modal.open&&S.f===chapter*5-1&&S.x===9&&S.ypos===1)scene(chapter)
+ },motion?610:0)
+}
 return true}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]]
 function stop(){clearInterval(timer)}
@@ -802,7 +873,7 @@ map.onpointermove=e=>{
    hint=name+'　'+(traits[t]||'')+'　'+(loss===Infinity?'攻击不足':loss>=S.hp?'生命不足，预计损血 '+loss:'损血 '+loss+'　战后生命 '+(S.hp-loss)+'　金币 +'+coins)
  }else if(loot[t]){
    const [name,k,v]=loot[t]
-   hint=t==='z'?'星印 · 拾取后夜皇攻击 −12、防御 −6':name+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v
+   hint=t==='z'?'星印 · '+nextEffect():name+'　'+({atk:'攻击',def:'防御',hp:'生命'}[k]||'')+' +'+v
  }else if(items[t])hint=items[t]+(t==='%'?' · 用破墙镐开启密室':' · 拾取后可在背包查看')
  else if(gear[t])hint=gear[t][0]+' · '+(gear[t][1]==='atk'?'攻击':'防御')+' +'+gear[t][2]+'（自动装备）'
  else if(key)hint='开门消耗一把'+loot[key][0]+'　当前持有 '+S[key]+' 把'
